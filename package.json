@@ -1,0 +1,23 @@
+{
+  "name": "sealed-flex",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {},
+  "dependencies": {
+    "@fhevm/solidity": "0.14.9",
+    "@openzeppelin/confidential-contracts": "0.5.3",
+    "@openzeppelin/contracts": "5.6.1",
+    "@zama-fhe/sdk": "3.10.0",
+    "viem": "2.58.15"
+  },
+  "devDependencies": {
+    "@fhevm/forge": "0.14.1",
+    "@foundry-rs/forge": "1.7.1",
+    "encrypted-types": "0.0.4",
+    "forge-std": "github:foundry-rs/forge-std#v1.11.0"
+  }
+}

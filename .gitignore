@@ -12,3 +12,6 @@ build/
 .DS_Store
 screenshots/*.png
 !screenshots/.gitkeep
+out/
+cache/
+broadcast/

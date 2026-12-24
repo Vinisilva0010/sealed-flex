@@ -4,7 +4,7 @@ Update every milestone. Every row needs executable proof.
 
 | Feature | State | Proof |
 |---|---|---|
-| Design validation before code | pending | docs/decisions/0001-design-validation.md |
+| Design validation before code | done | docs/decisions/0001-design-validation.md |
 | FHE encrypted input on BSC testnet | pending | transaction + relayer/KMS evidence |
 | Aggregate without decrypting individuals | pending | test + testnet transaction |
 | Collective target reveal only | pending | test + screenshot |

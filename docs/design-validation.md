@@ -35,7 +35,7 @@ FHE hides a reading; it does not make it true. Mitigations:
 2. **Baseline committed first**: the sealed baseline must be submitted before the event window opens; it is write-once.
 3. **Public cap** per participant bounds what any false value can earn.
 4. Reduction is clamped at zero.
-5. The meter signs a measurement time: baselines before the event window, actual readings inside it.
+5. The meter signs a measurement time: baselines between a public start time and the event window, actual readings inside it.
 
 The contract cannot tell two signed baselines apart: a meter must sign once per round and kind.
 
@@ -50,7 +50,8 @@ The contract cannot tell two signed baselines apart: a meter must sign once per 
 | Double submission / double claim | per-participant write-once flags |
 | Target, price or roster changes mid-round | immutable after deployment |
 | Malicious token or look-alike round | rounds come from a factory with one fixed token; meters check `isRound` before encrypting; the round never uses handles returned by the token |
-| KMS never answers | after 7 days anyone can cancel the closed round and return the pool |
+| KMS never answers | after 7 days anyone can cancel the closed round and return the pool. Someone must publish the result (`resolve`, permissionless) within those 7 days or earned payouts are lost |
+| Unfair terms | a factory round proves code and token, not fair terms: meters check target, price, cap and their own key before encrypting |
 | Operator fakes the result | result is accepted only with KMS signatures (`FHE.checkSignatures`) |
 | Payout theft | funds only move to enrolled addresses, or to the sponsor once every earned payout was sent |
 | Collusion: n-1 participants learn the last one | only a boolean is public; a round needs at least 3 complete submissions. Participants who also know the sponsor's refund could still infer the last one |

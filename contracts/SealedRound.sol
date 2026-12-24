@@ -41,6 +41,7 @@ contract SealedRound is EIP712 {
     struct Terms {
         uint64 targetKwh;
         uint64 pricePerKwh; // confidential token base units per kWh
+        uint48 baselineStart; // oldest acceptable baseline measurement
         uint48 baselineDeadline;
         uint48 readingDeadline;
     }
@@ -60,6 +61,7 @@ contract SealedRound is EIP712 {
     IERC7984ERC20Wrapper public immutable token;
     uint64 public immutable targetKwh;
     uint64 public immutable pricePerKwh;
+    uint48 public immutable baselineStart;
     uint48 public immutable baselineDeadline;
     uint48 public immutable readingDeadline;
     uint64 public immutable totalCapKwh;
@@ -114,7 +116,7 @@ contract SealedRound is EIP712 {
 
         if (
             terms.targetKwh == 0 || terms.pricePerKwh == 0 || terms.pricePerKwh > MAX_PRICE
-                || terms.readingDeadline > block.timestamp + MAX_DURATION || terms.baselineDeadline <= block.timestamp || terms.readingDeadline <= terms.baselineDeadline
+                || terms.readingDeadline > block.timestamp + MAX_DURATION || terms.baselineStart > block.timestamp || terms.baselineDeadline <= block.timestamp || terms.readingDeadline <= terms.baselineDeadline
         ) revert BadTerms();
         if (members.length < MIN_PARTICIPANTS || members.length > MAX_PARTICIPANTS) revert BadRoster();
 
@@ -138,6 +140,7 @@ contract SealedRound is EIP712 {
         token = token_;
         targetKwh = terms.targetKwh;
         pricePerKwh = terms.pricePerKwh;
+        baselineStart = terms.baselineStart;
         baselineDeadline = terms.baselineDeadline;
         readingDeadline = terms.readingDeadline;
         totalCapKwh = caps;
@@ -214,7 +217,10 @@ contract SealedRound is EIP712 {
         }
         // A baseline is measured before the event window opens, an actual reading inside it.
         // Checked last so window errors are reported first; any revert undoes the whole call.
-        if (measuredAt > block.timestamp || (kind == Kind.Baseline) != (measuredAt <= baselineDeadline)) {
+        if (
+            measuredAt > block.timestamp || measuredAt < baselineStart
+                || (kind == Kind.Baseline) != (measuredAt <= baselineDeadline)
+        ) {
             revert BadMeasurementTime();
         }
         emit ReadingSealed(msg.sender, kind);

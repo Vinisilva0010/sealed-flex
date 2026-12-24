@@ -78,7 +78,7 @@ contract SealedRoundTest is TestFhevm {
 
     function _terms(uint64 target) internal view returns (SealedRound.Terms memory) {
         return SealedRound.Terms(
-            target, PRICE, uint48(block.timestamp + 1 hours), uint48(block.timestamp + 2 hours)
+            target, PRICE, uint48(block.timestamp), uint48(block.timestamp + 1 hours), uint48(block.timestamp + 2 hours)
         );
     }
 
@@ -102,7 +102,7 @@ contract SealedRoundTest is TestFhevm {
     {
         (handle, proof) = encryptUint64(value, address(r), who[i]);
         // A baseline is stamped before the window; an actual reading inside it.
-        uint48 at = kind == SealedRound.Kind.Baseline ? r.baselineDeadline() - 1 hours : r.baselineDeadline() + 1;
+        uint48 at = kind == SealedRound.Kind.Baseline ? r.baselineStart() : r.baselineDeadline() + 1;
         measured[externalEuint64.unwrap(handle)] = at;
         bytes32 digest = r.readingDigest(who[i], kind, externalEuint64.unwrap(handle), at);
         (uint8 v, bytes32 rs, bytes32 s) = vm.sign(meterKeys[i], digest);
@@ -305,6 +305,16 @@ contract SealedRoundTest is TestFhevm {
         vm.prank(who[0]);
         vm.expectRevert(SealedRound.BadMeasurementTime.selector);
         round.submit(SealedRound.Kind.Actual, h, p, early, abi.encodePacked(r, s, v));
+    }
+
+    function test_attack_staleBaselineRejected() public {
+        (externalEuint64 h, bytes memory p) = encryptUint64(999, address(round), who[0]);
+        uint48 stale = round.baselineStart() - 1;
+        bytes32 digest = round.readingDigest(who[0], SealedRound.Kind.Baseline, externalEuint64.unwrap(h), stale);
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(meterKeys[0], digest);
+        vm.prank(who[0]);
+        vm.expectRevert(SealedRound.BadMeasurementTime.selector);
+        round.submit(SealedRound.Kind.Baseline, h, p, stale, abi.encodePacked(r, s, v));
     }
 
     function test_stalledDecryption_expiresAndReturnsPool() public {

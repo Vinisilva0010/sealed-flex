@@ -1,7 +1,7 @@
 // Drives one SealedRound. Readings are never logged or returned; only ciphertext handles are.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { parseAbi, parseEther } from "viem";
+import { parseAbi, parseEther, parseEventLogs } from "viem";
 import { root } from "./env.mjs";
 
 export const KIND = { baseline: 0, actual: 1 };
@@ -74,6 +74,7 @@ export class Round {
       const terms = {
         targetKwh: BigInt(fixture.targetKwh),
         pricePerKwh: BigInt(fixture.pricePerKwhTokenUnits),
+        baselineStart: now - 86400,
         baselineDeadline: state.baselineDeadline,
         readingDeadline: state.readingDeadline,
       };
@@ -82,15 +83,17 @@ export class Round {
         meter: p.meter.address,
         capKwh: BigInt(p.capKwh),
       }));
-      const { result, request } = await env.publicClient.simulateContract({
+      const { request } = await env.publicClient.simulateContract({
         address: state.factory,
         abi: factory.abi,
         functionName: "createRound",
         args: [terms, roster],
         account: deployer,
       });
-      await this.#send("create round", deployer, request);
-      state.round = result;
+      // Take the address from our own receipt: the factory is public, so a prediction can be front-run.
+      const hash = await this.#send("create round", deployer, request);
+      const { logs } = await env.publicClient.getTransactionReceipt({ hash });
+      state.round = parseEventLogs({ abi: factory.abi, eventName: "RoundCreated", logs })[0].args.round;
       this.save();
     }
 
@@ -111,6 +114,16 @@ export class Round {
       // The meter refuses to encrypt for anything the known factory did not create.
       if (!(await this.read("isRound", [this.state.round], this.state.factory, factory.abi))) {
         throw new Error("Meter refused: this round was not created by the SealedFlex factory.");
+      }
+      // ...and checks that the public terms are the ones it enrolled for.
+      const [, meterAddress, capKwh] = await this.read("enrollmentOf", [p.account.address]);
+      if (
+        meterAddress !== p.meter.address ||
+        capKwh !== BigInt(p.capKwh) ||
+        (await this.read("targetKwh")) !== BigInt(fixture.targetKwh) ||
+        (await this.read("pricePerKwh")) !== BigInt(fixture.pricePerKwhTokenUnits)
+      ) {
+        throw new Error("Meter refused: round terms differ from the enrolment.");
       }
       const value = BigInt(kind === "baseline" ? p.baselineKwh : p.actualKwh);
       const { timestamp } = await this.env.publicClient.getBlock();

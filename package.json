@@ -6,7 +6,13 @@
   "engines": {
     "node": ">=22"
   },
-  "scripts": {},
+  "scripts": {
+    "build": "scripts/foundry.sh forge build",
+    "test": "scripts/foundry.sh forge test",
+    "e2e": "bash scripts/with-anvil.sh node scripts/e2e.mjs local",
+    "preflight": "node scripts/preflight.mjs",
+    "proof:testnet": "scripts/foundry.sh forge build && node scripts/e2e.mjs testnet"
+  },
   "dependencies": {
     "@fhevm/solidity": "0.14.9",
     "@openzeppelin/confidential-contracts": "0.5.3",
@@ -16,6 +22,7 @@
   },
   "devDependencies": {
     "@fhevm/forge": "0.14.1",
+    "@foundry-rs/anvil": "1.7.1",
     "@foundry-rs/forge": "1.7.1",
     "encrypted-types": "0.0.4",
     "forge-std": "github:foundry-rs/forge-std#v1.11.0"

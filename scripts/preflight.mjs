@@ -5,20 +5,21 @@
 // No transaction is sent. Writes proof/bsc-testnet-preflight.json.
 import { writeFileSync } from "node:fs";
 import { parseAbi } from "viem";
-import { EXECUTOR, FHE_CHAIN, assertTestnet, deployer, derived, publicClient, root, sdkFor } from "./lib/testnet.mjs";
+import { createEnv, root } from "./lib/env.mjs";
 
+const EXECUTOR = "0x24f6bBCd97E2FE90E43cb9C32B89A9828d8Ece08"; // BSC testnet FHEVMExecutor
 const FHE_UINT64 = 5;
 const abi = parseAbi([
   "function verifyInput(bytes32 inputHandle, address callerAddress, bytes inputProof, uint8 inputType) returns (bytes32)",
 ]);
 
-await assertTestnet();
+const { publicClient, fheChain: FHE_CHAIN, deployer, derived, sdkFor } = await createEnv("testnet");
 const contract = derived("preflight-contract").address;
 const user = derived("preflight-user").address;
 const other = derived("preflight-other").address;
 
 const started = Date.now();
-const sdk = sdkFor(deployer());
+const sdk = sdkFor(deployer);
 const { encryptedValues, inputProof } = await sdk.encrypt({
   values: [{ type: "euint64", value: 42n }],
   contractAddress: contract,

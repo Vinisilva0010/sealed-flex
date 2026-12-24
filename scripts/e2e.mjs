@@ -36,7 +36,7 @@ if (testnet) {
 }
 
 log(`deploying and funding (${mode})`);
-await round.setup(testnet ? { baselineSeconds: 420, readingSeconds: 7200, claimSeconds: 3600 } : { baselineSeconds: 3600, readingSeconds: 7200, claimSeconds: 3600 });
+await round.setup(testnet ? { baselineSeconds: 420, readingSeconds: 7200 } : { baselineSeconds: 3600, readingSeconds: 7200 });
 
 log("sealing baselines");
 await Promise.all(all.map((i) => round.submit(i, "baseline")));
@@ -60,7 +60,7 @@ check(state.doubleClaim === "AlreadyPaid", "double claim rejected");
 
 for (const i of [0, 3]) check((await round.revealOwnPayout(i)) === round.expectedPayout(i), `participant ${i} decrypts the expected own payout`);
 state.outsider ??= await round.outsiderDecryptAttempt();
-check(Boolean(state.outsider), `outsider decryption refused (${state.outsider})`);
+check(state.outsider === "NotEntitledError", `outsider decryption refused (${state.outsider})`);
 save();
 
 const proof = {
@@ -69,7 +69,7 @@ const proof = {
     : "LOCAL CLEARTEXT SIMULATION. Not evidence of encryption.",
   checkedAt: new Date().toISOString(),
   chainId: env.chain.id,
-  contracts: { round: state.round, confidentialToken: state.token, mockUnderlying: state.usdt },
+  contracts: { round: state.round, factory: state.factory, confidentialToken: state.token, mockUnderlying: state.usdt },
   publicResult: { targetKwh: fixture.targetKwh, targetMet: met, kms: state.kms },
   attacks: { replay: state.replay, doubleClaim: state.doubleClaim, outsiderDecrypt: state.outsider },
   sealedHandles: Object.fromEntries(Object.entries(state.sealed).map(([k, v]) => [k, v.handle])),

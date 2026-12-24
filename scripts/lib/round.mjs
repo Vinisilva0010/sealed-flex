@@ -16,6 +16,7 @@ export function artifact(file, name) {
 const token = artifact("MockTokens.sol", "ConfidentialUSDTMock");
 const usdt = artifact("MockTokens.sol", "MockUSDT");
 export const roundArtifact = artifact("SealedRound.sol", "SealedRound");
+const factory = artifact("SealedRoundFactory.sol", "SealedRoundFactory");
 const erc20 = parseAbi(["function approve(address,uint256) returns (bool)", "function mint(address,uint256)"]);
 const GAS_PER_PARTICIPANT = parseEther("0.0006");
 
@@ -59,11 +60,12 @@ export class Round {
     return this.env.publicClient.readContract({ address, abi, functionName, args });
   }
 
-  async setup({ baselineSeconds, readingSeconds, claimSeconds }) {
+  async setup({ baselineSeconds, readingSeconds }) {
     const { env, state } = this;
     const { deployer } = env;
     state.usdt ??= await this.#deploy("deploy MockUSDT", usdt, []);
     state.token ??= await this.#deploy("deploy cUSDTMock", token, [state.usdt]);
+    state.factory ??= await this.#deploy("deploy SealedRoundFactory", factory, [state.token]);
 
     if (!state.round) {
       const now = Number((await env.publicClient.getBlock()).timestamp);
@@ -74,14 +76,22 @@ export class Round {
         pricePerKwh: BigInt(fixture.pricePerKwhTokenUnits),
         baselineDeadline: state.baselineDeadline,
         readingDeadline: state.readingDeadline,
-        claimWindow: claimSeconds,
       };
       const roster = this.participants.map((p) => ({
         participant: p.account.address,
         meter: p.meter.address,
         capKwh: BigInt(p.capKwh),
       }));
-      state.round = await this.#deploy("deploy SealedRound", roundArtifact, [state.token, terms, roster]);
+      const { result, request } = await env.publicClient.simulateContract({
+        address: state.factory,
+        abi: factory.abi,
+        functionName: "createRound",
+        args: [terms, roster],
+        account: deployer,
+      });
+      await this.#send("create round", deployer, request);
+      state.round = result;
+      this.save();
     }
 
     if (Number(await this.read("state")) === 0) {
@@ -98,7 +108,13 @@ export class Round {
     const key = `${i}:${kind}`;
     if (!this.state.sealed[key]) {
       const p = this.participants[i];
+      // The meter refuses to encrypt for anything the known factory did not create.
+      if (!(await this.read("isRound", [this.state.round], this.state.factory, factory.abi))) {
+        throw new Error("Meter refused: this round was not created by the SealedFlex factory.");
+      }
       const value = BigInt(kind === "baseline" ? p.baselineKwh : p.actualKwh);
+      const { timestamp } = await this.env.publicClient.getBlock();
+      const measuredAt = kind === "baseline" ? Math.min(Number(timestamp), this.state.baselineDeadline) : Number(timestamp);
       const { encryptedValues, inputProof } = await this.env.sdkFor(this.env.deployer).encrypt({
         values: [{ type: "euint64", value }],
         contractAddress: this.state.round,
@@ -111,12 +127,13 @@ export class Round {
             { name: "participant", type: "address" },
             { name: "kind", type: "uint8" },
             { name: "handle", type: "bytes32" },
+            { name: "measuredAt", type: "uint48" },
           ],
         },
         primaryType: "Reading",
-        message: { participant: p.account.address, kind: KIND[kind], handle: encryptedValues[0] },
+        message: { participant: p.account.address, kind: KIND[kind], handle: encryptedValues[0], measuredAt },
       });
-      this.state.sealed[key] = { handle: encryptedValues[0], inputProof, signature };
+      this.state.sealed[key] = { handle: encryptedValues[0], inputProof, measuredAt, signature };
       this.save();
     }
     return this.state.sealed[key];
@@ -127,7 +144,7 @@ export class Round {
       address: this.state.round,
       abi: roundArtifact.abi,
       functionName: "submit",
-      args: [KIND[kind], sealed.handle, sealed.inputProof, sealed.signature],
+      args: [KIND[kind], sealed.handle, sealed.inputProof, sealed.measuredAt, sealed.signature],
     };
   }
 
@@ -220,6 +237,8 @@ export class Round {
         { encryptedValue: handle, contractAddress: this.state.round },
       ]);
     } catch (error) {
+      // Only an authorization refusal counts: a network failure must not look like privacy.
+      if (error.name !== "NotEntitledError") throw error;
       return error.name;
     }
     throw new Error("ATTACK SUCCEEDED: an outsider decrypted a payout.");

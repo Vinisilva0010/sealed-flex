@@ -13,6 +13,9 @@ import {IERC7984ERC20Wrapper} from "@openzeppelin/confidential-contracts/interfa
 /// @notice Participants submit meter-signed encrypted readings. The contract sums the reductions
 /// without anyone decrypting them, publishes only whether the collective target was met, and pays
 /// each participant a confidential amount. All terms are immutable.
+/// @dev The token sees every payout amount, so it must be trusted: use rounds created by
+/// SealedRoundFactory, and check `isRound` before encrypting anything for a round. When the target is
+/// met the sponsor can derive the total paid from the amount returned to them.
 contract SealedRound is EIP712 {
     using SafeERC20 for IERC20;
 
@@ -40,7 +43,6 @@ contract SealedRound is EIP712 {
         uint64 pricePerKwh; // confidential token base units per kWh
         uint48 baselineDeadline;
         uint48 readingDeadline;
-        uint48 claimWindow;
     }
 
     uint256 public constant MIN_PARTICIPANTS = 3;
@@ -48,7 +50,11 @@ contract SealedRound is EIP712 {
     uint64 public constant MAX_READING_KWH = 1e9;
     uint64 public constant MAX_CAP_KWH = 1e9;
     uint64 public constant MAX_PRICE = 1e9;
-    bytes32 public constant READING_TYPEHASH = keccak256("Reading(address participant,uint8 kind,bytes32 handle)");
+    uint256 public constant MAX_DURATION = 30 days;
+    /// @notice If no KMS proof arrives this long after closing, the round can be cancelled.
+    uint256 public constant RESOLVE_TIMEOUT = 7 days;
+    bytes32 public constant READING_TYPEHASH =
+        keccak256("Reading(address participant,uint8 kind,bytes32 handle,uint48 measuredAt)");
 
     address public immutable sponsor;
     IERC7984ERC20Wrapper public immutable token;
@@ -56,14 +62,14 @@ contract SealedRound is EIP712 {
     uint64 public immutable pricePerKwh;
     uint48 public immutable baselineDeadline;
     uint48 public immutable readingDeadline;
-    uint48 public immutable claimWindow;
     uint64 public immutable totalCapKwh;
 
     State public state;
     bool public targetMet;
     bool public refunded;
-    uint48 public claimDeadline;
+    uint48 public closedAt;
     uint256 public completeCount;
+    uint256 public paidCount;
 
     address[] internal _roster;
     mapping(address => Enrollment) public enrollmentOf;
@@ -75,6 +81,7 @@ contract SealedRound is EIP712 {
     mapping(address => euint64) internal _reduction;
     mapping(address => euint64) internal _payout;
     euint64 internal _total;
+    euint64 internal _spent;
     ebool internal _met;
 
     event Funded(uint256 poolUnderlying);
@@ -93,19 +100,21 @@ contract SealedRound is EIP712 {
     error OutsideWindow();
     error AlreadySubmitted();
     error MissingBaseline();
+    error MissingProof();
+    error BadMeasurementTime();
     error BadMeterSignature();
     error NothingToPay();
     error AlreadyPaid();
     error RefundNotAllowed();
 
-    constructor(IERC7984ERC20Wrapper token_, Terms memory terms, Enrollment[] memory members)
+    constructor(IERC7984ERC20Wrapper token_, address sponsor_, Terms memory terms, Enrollment[] memory members)
         EIP712("SealedFlex", "1")
     {
         FHE.setCoprocessor(ZamaConfig.getCoprocessorConfig());
 
         if (
-            terms.targetKwh == 0 || terms.pricePerKwh == 0 || terms.pricePerKwh > MAX_PRICE || terms.claimWindow == 0
-                || terms.baselineDeadline <= block.timestamp || terms.readingDeadline <= terms.baselineDeadline
+            terms.targetKwh == 0 || terms.pricePerKwh == 0 || terms.pricePerKwh > MAX_PRICE
+                || terms.readingDeadline > block.timestamp + MAX_DURATION || terms.baselineDeadline <= block.timestamp || terms.readingDeadline <= terms.baselineDeadline
         ) revert BadTerms();
         if (members.length < MIN_PARTICIPANTS || members.length > MAX_PARTICIPANTS) revert BadRoster();
 
@@ -123,15 +132,14 @@ contract SealedRound is EIP712 {
             _roster.push(e.participant);
             caps += e.capKwh;
         }
-        if (terms.targetKwh > caps) revert BadTerms();
+        if (terms.targetKwh > caps || uint256(terms.pricePerKwh) * caps > type(uint64).max) revert BadTerms();
 
-        sponsor = msg.sender;
+        sponsor = sponsor_;
         token = token_;
         targetKwh = terms.targetKwh;
         pricePerKwh = terms.pricePerKwh;
         baselineDeadline = terms.baselineDeadline;
         readingDeadline = terms.readingDeadline;
-        claimWindow = terms.claimWindow;
         totalCapKwh = caps;
     }
 
@@ -149,6 +157,7 @@ contract SealedRound is EIP712 {
     function fund() external {
         if (msg.sender != sponsor) revert NotSponsor();
         if (state != State.Created) revert WrongState();
+        if (block.timestamp > baselineDeadline) revert OutsideWindow();
         state = State.Open;
 
         uint256 amount = requiredPool();
@@ -162,14 +171,20 @@ contract SealedRound is EIP712 {
     /// @notice Store a sealed reading for the caller. Write-once per kind.
     /// @dev The input proof binds the ciphertext to this contract and the caller; the meter
     /// signature binds it to this round, chain, participant and kind.
-    function submit(Kind kind, externalEuint64 encrypted, bytes calldata inputProof, bytes calldata meterSignature)
-        external
-    {
+    function submit(
+        Kind kind,
+        externalEuint64 encrypted,
+        bytes calldata inputProof,
+        uint48 measuredAt,
+        bytes calldata meterSignature
+    ) external {
         if (state != State.Open) revert WrongState();
         Enrollment memory e = enrollmentOf[msg.sender];
         if (e.capKwh == 0) revert NotEnrolled();
 
-        bytes32 digest = readingDigest(msg.sender, kind, externalEuint64.unwrap(encrypted));
+        // An empty proof would skip verification and accept any handle the caller can already use.
+        if (inputProof.length == 0) revert MissingProof();
+        bytes32 digest = readingDigest(msg.sender, kind, externalEuint64.unwrap(encrypted), measuredAt);
         if (ECDSA.recover(digest, meterSignature) != e.meter) revert BadMeterSignature();
 
         if (kind == Kind.Baseline) {
@@ -197,6 +212,11 @@ contract SealedRound is EIP712 {
             _total = FHE.add(_total, reduction);
             FHE.allowThis(_total);
         }
+        // A baseline is measured before the event window opens, an actual reading inside it.
+        // Checked last so window errors are reported first; any revert undoes the whole call.
+        if (measuredAt > block.timestamp || (kind == Kind.Baseline) != (measuredAt <= baselineDeadline)) {
+            revert BadMeasurementTime();
+        }
         emit ReadingSealed(msg.sender, kind);
     }
 
@@ -212,6 +232,7 @@ contract SealedRound is EIP712 {
             return;
         }
         state = State.Closed;
+        closedAt = uint48(block.timestamp);
         _met = FHE.ge(_total, targetKwh);
         FHE.allowThis(_met);
         FHE.makePubliclyDecryptable(_met);
@@ -227,43 +248,59 @@ contract SealedRound is EIP712 {
 
         state = State.Resolved;
         targetMet = met;
-        claimDeadline = uint48(block.timestamp) + claimWindow;
         emit Resolved(met);
+    }
+
+    /// @notice Escape hatch if the KMS never answers: cancel so the pool is not locked forever.
+    /// Anyone holding the public proof can call `resolve` during the whole timeout.
+    function expire() external {
+        if (state != State.Closed) revert WrongState();
+        if (block.timestamp <= closedAt + RESOLVE_TIMEOUT) revert OutsideWindow();
+        state = State.Cancelled;
+        emit Cancelled(completeCount);
     }
 
     /// @notice Send a participant their confidential payout. Anyone may trigger it; the money can
     /// only go to the enrolled participant.
     function pay(address participant) external {
-        if (state != State.Resolved || !targetMet || refunded) revert WrongState();
+        if (state != State.Resolved || !targetMet) revert WrongState();
         if (!hasActual[participant]) revert NothingToPay();
         if (paid[participant]) revert AlreadyPaid();
         paid[participant] = true;
+        ++paidCount;
 
+        // Only handles computed here are ever shared: nothing returned by the token is trusted.
         euint64 amount = FHE.mul(_reduction[participant], pricePerKwh);
+        FHE.allowThis(amount);
+        FHE.allow(amount, participant);
+        _payout[participant] = amount;
+        _spent = FHE.add(_spent, amount);
+        FHE.allowThis(_spent);
         FHE.allowTransient(amount, address(token));
-        euint64 sent = token.confidentialTransfer(participant, amount);
-        FHE.allowThis(sent);
-        FHE.allow(sent, participant);
-        _payout[participant] = sent;
+        token.confidentialTransfer(participant, amount);
         emit Paid(participant);
     }
 
-    /// @notice Return what is left to the sponsor: after a cancelled or missed round, or once the
-    /// claim window has passed.
+    /// @notice Return what is left to the sponsor: after a cancelled or missed round, or, when the
+    /// target was met, only once every earned payout has been sent (`pay` is permissionless).
     function refund() external {
         bool allowed = state == State.Cancelled
-            || (state == State.Resolved && (!targetMet || block.timestamp > claimDeadline));
+            || (state == State.Resolved && (!targetMet || paidCount == completeCount));
         if (!allowed || refunded) revert RefundNotAllowed();
         refunded = true;
 
-        euint64 rest = token.confidentialBalanceOf(address(this));
+        euint64 rest = FHE.sub(FHE.asEuint64(uint64(uint256(pricePerKwh) * totalCapKwh)), _spent);
         FHE.allowTransient(rest, address(token));
         token.confidentialTransfer(sponsor, rest);
         emit Refunded();
     }
 
-    function readingDigest(address participant, Kind kind, bytes32 handle) public view returns (bytes32) {
-        return _hashTypedDataV4(keccak256(abi.encode(READING_TYPEHASH, participant, kind, handle)));
+    function readingDigest(address participant, Kind kind, bytes32 handle, uint48 measuredAt)
+        public
+        view
+        returns (bytes32)
+    {
+        return _hashTypedDataV4(keccak256(abi.encode(READING_TYPEHASH, participant, kind, handle, measuredAt)));
     }
 
     /// @notice Encrypted payout of a participant; only that participant can decrypt it.

@@ -14,7 +14,14 @@ contract MockUSDT is ERC20("Mock USDT (SealedFlex testnet)", "mUSDT") {
         return 6;
     }
 
+    /// @dev Capped so that nobody can push the wrapper past its uint64 supply limit and brick it.
+    uint256 public constant MAX_MINT = 1e12;
+    uint256 public constant MAX_SUPPLY = 1e18;
+
+    error MintCapExceeded();
+
     function mint(address to, uint256 amount) external {
+        if (amount > MAX_MINT || totalSupply() + amount > MAX_SUPPLY) revert MintCapExceeded();
         _mint(to, amount);
     }
 }

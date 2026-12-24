@@ -38,9 +38,15 @@ export class Round {
 
   async #send(step, account, request) {
     const { publicClient, walletFor } = this.env;
-    const hash = await walletFor(account).writeContract(request);
+    // Headroom over the estimate: FHE handles depend on the block, so gas can differ between
+    // estimation and execution. Only gas actually used is charged.
+    const gas = ((await publicClient.estimateContractGas({ ...request, account })) * 13n) / 10n;
+    const hash = await walletFor(account).writeContract({ ...request, gas });
     const receipt = await publicClient.waitForTransactionReceipt({ hash });
-    if (receipt.status !== "success") throw new Error(`${step} failed on chain: ${hash}`);
+    if (receipt.status !== "success") {
+      const { gas } = await publicClient.getTransaction({ hash });
+      throw new Error(`${step} failed on chain: ${hash} (gas used ${receipt.gasUsed} of limit ${gas})`);
+    }
     this.state.txs.push({ step, hash, block: Number(receipt.blockNumber), gasUsed: Number(receipt.gasUsed) });
     this.save();
     return hash;

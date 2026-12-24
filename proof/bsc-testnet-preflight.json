@@ -1,0 +1,17 @@
+{
+  "description": "Real relayer + real chain 97 executor. eth_call only, no transaction.",
+  "checkedAt": "2026-12-24T19:40:36.464Z",
+  "chainId": 97,
+  "blockNumber": "150401017",
+  "relayerUrl": "https://relayer.testnet.zama.org",
+  "executor": "0x24f6bBCd97E2FE90E43cb9C32B89A9828d8Ece08",
+  "contract": "0x532aB3b83F48B0b5eCc7d08A9A37CD5054a4A0e2",
+  "user": "0x7F198B41aCFaFD1D9d9D42B5C0ef7ff7983dD993",
+  "handle": "0xcfb4c3fbf4447422df5feb9186a3f1d29b402ce8220000000000000000610500",
+  "inputProofBytes": 230,
+  "inputProof": "0x0103cfb4c3fbf4447422df5feb9186a3f1d29b402ce822000000000000000061050053b7cf507f8157c4f823748d67661648174cff6b3d821d34139c70da0a5bef583628523c74a89bfc135bae22fbf8235f2e901f093b52ee70f308dc4e376ce5e01be4f85a7a9fd5e252c18540659c951ac9081f7fdd97254d3c0ef629ccc1fa634a021d41ba15551bab2091984b60ebb2e22cb5c852f1c98230779b554fdc64c8c41bca215ac3f908c841de5ddc3ed01c6d2e9654a8f63f4f527a3f9e3537240704a83c457a4e03e618dba28b619855675e9123a64a63f05e3c2928d5f4b9bd66be831c00",
+  "relayerMs": 19901,
+  "boundContractAndUser": "accepted",
+  "otherUser": "rejected (revert)",
+  "otherContract": "rejected (revert)"
+}

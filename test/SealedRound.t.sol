@@ -21,7 +21,9 @@ contract HostileToken {
         return 1;
     }
 
-    function wrap(address, uint256) external {}
+    function wrap(address, uint256) external pure returns (euint64) {
+        return euint64.wrap(0);
+    }
 
     function confidentialTransfer(address, euint64) external pure returns (euint64) {
         return euint64.wrap(keccak256("a handle the round was never given"));

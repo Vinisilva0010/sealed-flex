@@ -121,13 +121,13 @@ const actions = {
       const sealed = await read(kind === "actual" ? "hasActual" : "hasBaseline", [round.participants[0].account.address]);
       need(sealed && (await stateIs("Open")), "Seal one of Unit A's readings, then try before the answer is opened.");
       const r = await round.replayAttempts(0, kind);
-      session.attacks.replay = `Refused: ${r.sameParticipantAgain} (same unit), ${r.byAnotherParticipant} (another unit)`;
+      session.attacks.replay = `Refused. Same unit again: already submitted (${r.sameParticipantAgain}). Another unit: meter signature does not match (${r.byAnotherParticipant}).`;
     } else if (body.type === "double-claim") {
       need(paid, "Pay the units first.");
-      session.attacks["double-claim"] = `Refused: ${await round.doubleClaimAttempt()}`;
+      session.attacks["double-claim"] = `Refused: this unit was already paid (${await round.doubleClaimAttempt()}).`;
     } else if (body.type === "peek") {
       need(paid, "Pay the units first.");
-      session.attacks.peek = `Refused: ${await round.outsiderDecryptAttempt(0, 1)}`;
+      session.attacks.peek = `Refused: Unit B has no permission on that amount (${await round.outsiderDecryptAttempt(0, 1)}).`;
     } else {
       throw new UserError("Unknown attack.");
     }
@@ -189,8 +189,16 @@ async function handle(req, res) {
     if (raw.length > 1000) return json(res, 413, { error: "too large" });
   }
   // One chain action at a time.
+  let body;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    body = null;
+  }
+  if (typeof body !== "object" || body === null) return json(res, 400, { error: "Bad request." });
   const run = async () => {
-    await actions[name](JSON.parse(raw || "{}"));
+    need(body.round === round.state.round, "A new round was opened elsewhere. Showing it now.");
+    await actions[name](body);
     return snapshot();
   };
   queue = queue.then(run, run);

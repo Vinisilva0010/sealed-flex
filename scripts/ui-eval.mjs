@@ -1,6 +1,6 @@
 // Drives the real interface in a browser: full round by clicking, checks, and the screenshots.
 //   npm run ui-eval        (needs a Chromium: set CHROMIUM_PATH, or `npx playwright-core install chromium`)
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -54,7 +54,7 @@ try {
     const page = await browser.newPage({ viewport });
     const problems = [];
     const bodies = [];
-    page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
+    page.on("console", (m) => m.type() === "error" && !m.text().includes("409") && problems.push(m.text()));
     page.on("pageerror", (e) => problems.push(e.message));
     page.on("response", async (r) => r.url().includes("/api/") && bodies.push(await r.text().catch(() => "")));
 
@@ -76,6 +76,12 @@ try {
     await page.locator("#tour-open").click();
     await page.evaluate(() => window.scrollTo(0, 0));
     await shot("1-guide");
+    if (name === "desktop") {
+      await page.setViewportSize({ width: 1366, height: 768 });
+      const box = await page.locator("#next").boundingBox();
+      check(box.y + box.height <= 768, `main button is above the fold at 1366x768 (${Math.round(box.y + box.height)}px)`);
+      await page.setViewportSize(viewport);
+    }
     await audit(page, "guide open");
     for (let i = 0; i < 3; i++) await page.locator("#tour-next").click();
     check(await page.locator("#balloon-step").textContent() === "How it works · 4 of 4", "tour reaches its fourth balloon");
@@ -121,7 +127,27 @@ try {
     const small = await page.evaluate(() =>
       [...document.querySelectorAll("button, a.ghost")].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 44).length);
     check(small === 0, "every button is at least 44px tall");
-    check(!bodies.some((b) => /baselineKwh|actualKwh/.test(b)), "no reading ever reaches the browser");
+    // Allowlist: a reading could only travel in a field that is not listed here.
+    const TOP = "attacks,eventStarted,ledger,pricePerKwh,refunded,round,simulation,state,targetKwh,targetMet,targets,totalCapKwh,units";
+    const UNIT = "actualSeal,address,baselineSeal,capKwh,hasActual,hasBaseline,label,ownPayout,paid";
+    const states = bodies.map((b) => JSON.parse(b)).filter((b) => b.units);
+    check(
+      states.length > 0 && states.every((s) => Object.keys(s).sort().join() === TOP && s.units.every((x) => Object.keys(x).sort().join() === UNIT)),
+      "the browser receives only the listed fields (no readings)",
+    );
+
+    // A second tab that falls behind must recover, and must not act on the new round.
+    const stale = await browser.newPage({ viewport });
+    await stale.goto(base);
+    await stale.waitForFunction(() => !document.getElementById("next").disabled);
+    await page.getByRole("button", { name: "New round: 200 kWh" }).click();
+    await idle();
+    await stale.locator("#tour-close").click({ timeout: 2000 }).catch(() => {});
+    await stale.getByRole("button", { name: "Seal Unit A's usual-load reading" }).or(stale.locator("#next")).first().click();
+    await stale.locator("#status", { hasText: "A new round was opened" }).waitFor();
+    await stale.locator("#target-kwh", { hasText: "200" }).waitFor();
+    check((await stale.locator(".slot.sealed").count()) === 0, "a stale tab is refused and shows the new round");
+    await stale.close();
 
     await page.goto(`${base}/proof`);
     await page.locator(".proof-card").first().waitFor();
@@ -131,6 +157,14 @@ try {
     check(problems.length === 0, `no console errors ${problems.join(" | ")}`);
     await page.close();
   }
+  const rpc = process.env.LOCAL_RPC_URL;
+  const cors = await fetch(rpc, { method: "OPTIONS", headers: { origin: "http://evil.example", "access-control-request-method": "POST" } });
+  const allowed = cors.headers.get("access-control-allow-origin");
+  check(allowed !== "*" && allowed !== "http://evil.example", "other web origins cannot read the local chain");
+  const second = spawnSync("bash", [`${root}scripts/with-anvil.sh`, "true"], { env: { ...process.env, ANVIL_PORT: new URL(rpc).port }, encoding: "utf8" });
+  check(second.status !== 0 && second.stderr.includes("already in use"), "a busy chain port is refused, not reused");
+  const bad = await fetch(`${base}/api/reveal`, { method: "POST", headers: { "content-type": "application/json" }, body: "null" });
+  check(bad.status === 400, "a malformed request is answered with 400");
 } finally {
   await browser?.close();
   server.kill();

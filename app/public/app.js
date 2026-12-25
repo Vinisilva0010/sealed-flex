@@ -18,7 +18,7 @@ async function call(name, body = {}, working = "Working on the local chain…") 
     const response = await fetch(`/api/${name}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
+      body: JSON.stringify({ ...body, round: state.round }),
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error);
@@ -26,6 +26,8 @@ async function call(name, body = {}, working = "Working on the local chain…") 
     say("");
   } catch (error) {
     say(error.message || "The demo server is not answering. Restart ./scripts/dev.sh.", true);
+    // Another tab may have moved things on: show what is true now.
+    state = await fetch("/api/state").then((r) => (r.ok ? r.json() : state), () => state);
   } finally {
     busy = false;
     render();
@@ -56,7 +58,7 @@ function nextStep() {
   if (state.targetMet) {
     return done("paid") < units.length
       ? { label: "Pay every unit privately", note: "Step 5 of 5", run: () => call("pay", {}, "Sending six sealed payments…") }
-      : { label: "Run a new round", note: "Round complete. Open your own payout on the right.", run: () => newRound(state.targetKwh) };
+      : { label: "Run a new round", note: "Round complete. Open a unit's payout under Target & private payout.", run: () => newRound(state.targetKwh) };
   }
   return state.refunded
     ? { label: "Run a new round", note: "Target missed: nobody was paid, pool returned.", run: () => newRound(state.targets[0]) }
@@ -64,7 +66,9 @@ function nextStep() {
 }
 
 async function sealAll(action, flag) {
+  const { round } = state;
   for (const [unit, u] of state.units.entries()) {
+    if (state.round !== round) return;
     if (!u[flag]) await call(action, { unit }, `Sealing ${u.label}…`);
     if (!state.units[unit][flag]) return; // the error is on screen
   }
@@ -101,7 +105,7 @@ function renderPayouts() {
     ...state.units.map((u, unit) => {
       let content;
       if (u.ownPayout !== null) {
-        content = el("span", { className: "amount" }, el("b", { textContent: u.ownPayout.toFixed(2) }), " cUSDT · seen by this unit only");
+        content = el("span", { className: "amount" }, el("b", { textContent: u.ownPayout.toFixed(2) }), ` cUSDT · opened with ${u.label}'s key`);
       } else if (u.paid) {
         content = el("button", { type: "button", className: "ghost", textContent: `Open as ${u.label}`, disabled: busy });
         content.addEventListener("click", () => call("view-own", { unit }, `${u.label} is opening its own payout…`));
@@ -144,7 +148,9 @@ function renderDial() {
   $("count").textContent = state.units.filter((u) => u.hasActual).length;
   $("count-of").textContent = state.units.length;
   $("where").textContent =
-    targetMet === null ? "" : `The total is somewhere ${targetMet ? "at or above" : "below"} ${targetKwh} kWh. The exact number stays sealed.`;
+    targetMet === null ? "" : targetMet
+      ? `The total is ${targetKwh} kWh or more. It is not published, but the sponsor can work it out from the money left over.`
+      : `The total is below ${targetKwh} kWh. Nothing was paid, so the sponsor learns no more than that.`;
   const verdict = $("verdict");
   verdict.textContent = targetMet === null ? "Total: sealed" : targetMet ? "Target met" : "Target missed";
   verdict.className = `verdict ${targetMet === null ? "" : targetMet ? "met" : "missed"}`;
@@ -179,7 +185,11 @@ function render() {
     peek: a.paid,
   };
   for (const button of document.querySelectorAll("[data-attack]")) button.disabled = busy || !ready[button.dataset.attack];
-  for (const type of ["replay", "double-claim", "peek"]) $(`out-${type}`).textContent = state.attacks[type] ?? "";
+  const when = { replay: "Available after Unit A seals, until the answer is opened.", "double-claim": "Available after payout.", peek: "Available after payout." };
+  for (const type of ["replay", "double-claim", "peek"]) {
+    $(`out-${type}`).textContent = state.attacks[type] ?? (ready[type] ? "" : when[type]);
+    $(`out-${type}`).classList.toggle("waiting", !state.attacks[type]);
+  }
   $("ledger").replaceChildren(
     ...state.ledger.slice().reverse().map((t) => el("li", {}, el("span", { textContent: t.step }), el("code", { textContent: short(t.hash) }))),
   );
@@ -191,8 +201,8 @@ for (const button of document.querySelectorAll("[data-attack]")) {
 
 // Guided balloons
 const TOUR = [
-  ["readings", "Sealed at the meter", "Each unit's meter locks its readings before they leave. The other tenants, the manager and the chain only see a seal."],
-  ["chamber", "Added while locked", "The contract works out each saving and the total without opening anything. The dial never shows the number."],
+  ["readings", "Sealed at the meter", "Each unit's meter locks its readings before they leave. With real encryption, other tenants, the manager and the chain only see a seal."],
+  ["chamber", "Added while locked", "The contract works out each saving and the total without opening anything. The total is never published; the sponsor can infer it from the refund."],
   ["target", "One public answer", "Only yes or no comes out: did the site save at least the target? The sponsor's pool is public."],
   ["payout", "Paid in private", "If yes, each unit is paid for its own saving. Only that unit can open its amount."],
 ];

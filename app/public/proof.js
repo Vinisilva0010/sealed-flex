@@ -14,11 +14,11 @@ try {
   const cards = [];
   if (preflight) {
     cards.push(card("Real · BSC testnet", "met", "Encryption and input check on chain 97",
-      el("p", { textContent: "Zama's hosted relayer encrypted a synthetic value. The deployed contract accepted its proof for the bound contract and user, and refused it for anyone else. Read-only calls: no transaction was sent." }),
+      el("p", { textContent: "Zama's hosted relayer encrypted a synthetic value. Zama's deployed FHEVMExecutor accepted the proof for its bound address and user, and refused it for one other user and one other address. Read-only calls: no transaction was sent, and no SealedFlex contract is deployed on testnet yet." }),
       facts([
-        ["Checked at", preflight.checkedAt], ["Block", preflight.blockNumber], ["Verifier", address(preflight.executor)],
-        ["Ciphertext handle", preflight.handle], ["Bound contract and user", preflight.boundContractAndUser],
-        ["Another user", preflight.otherUser], ["Another contract", preflight.otherContract],
+        ["Checked at", preflight.checkedAt], ["Block", preflight.blockNumber], ["Zama verifier", address(preflight.executor)],
+        ["Ciphertext handle", preflight.handle], ["Bound address and user", preflight.boundContractAndUser],
+        ["Another user", preflight.otherUser], ["Another address", preflight.otherContract],
       ])));
   }
   if (testnet) {

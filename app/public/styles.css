@@ -34,7 +34,7 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 
 .sim { margin: 0; padding: 7px 16px; text-align: center; font-weight: 600; background: repeating-linear-gradient(135deg, #f6c35c 0 14px, #efb445 14px 28px); color: #2b1b00; }
 .sim a { color: #2b1b00; }
-.masthead { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: end; padding: 18px clamp(14px, 3vw, 36px) 10px; border-bottom: 3px double var(--ink); }
+.masthead { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: end; padding: 10px clamp(14px, 3vw, 36px) 6px; border-bottom: 3px double var(--ink); }
 .promise { margin: 4px 0 0; font-size: 1.2rem; }
 .status { min-height: 1.6em; margin: 8px clamp(14px, 3vw, 36px); font-weight: 600; }
 .status.error { color: #8c2500; }
@@ -65,7 +65,9 @@ button:disabled { cursor: default; opacity: 0.55; }
 /* chamber */
 .chamber { text-align: center; padding: 14px; background: var(--sheet); border: 3px solid var(--ink); border-radius: 90px 90px 8px 8px; padding-top: 24px; }
 .chamber > .hint { padding: 0 18px; }
-.dial { margin: 16px 0 14px; }
+.dial { margin: 16px 0 8px; }
+.dial svg { max-width: 350px !important; }
+.small { font-size: 0.95rem; margin: 8px 0 0 !important; }
 .dial svg { width: 100%; max-width: 520px; height: auto; overflow: visible; }
 .track { fill: none; stroke: #ddcfa8; stroke-width: 30; stroke-dasharray: 9 4; }
 .band { fill: none; stroke: var(--ink); stroke-width: 30; stroke-dasharray: 3 3; opacity: 0.75; }
@@ -102,6 +104,7 @@ button:disabled { cursor: default; opacity: 0.55; }
 .below { display: grid; grid-template-columns: 1.3fr 1fr; gap: 24px; padding: 24px clamp(14px, 3vw, 36px) 40px; margin-top: 20px; border-top: 3px double var(--ink); }
 .attacks li { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 10px; }
 .attacks output { font-weight: 800; color: var(--amber-ink); overflow-wrap: anywhere; }
+.attacks output.waiting { font-weight: 400; color: var(--soft); }
 .ledger ol { max-height: 260px; overflow: auto; }
 .ledger li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--rule); }
 

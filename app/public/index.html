@@ -22,13 +22,13 @@
   <main class="room">
     <section class="column" id="readings" aria-labelledby="h-readings">
       <h2 id="h-readings"><span>1</span> Sealed readings</h2>
-      <p class="hint">Each meter seals two numbers: its usual load and its load during the peak. Nobody can open them.</p>
+      <p class="hint">Each meter seals two numbers: its usual load and its load during the peak. With real encryption, nobody can open them.</p>
       <ul id="units" class="envelopes"></ul>
     </section>
 
     <section class="column chamber" id="chamber" aria-labelledby="h-chamber">
       <h2 id="h-chamber"><span>2</span> Aggregate chamber</h2>
-      <p class="hint">The contract adds the savings while they are still sealed. The total is never shown.</p>
+      <p class="hint">Savings are added while sealed. The total is never published; after a met target the sponsor can work it out.</p>
       <figure class="dial">
         <svg viewBox="0 0 400 240" role="img" aria-labelledby="dial-title">
           <title id="dial-title">Aggregate dial, total sealed</title>
@@ -62,6 +62,7 @@
         <p class="bill-figure"><b id="target-kwh">—</b> kWh</p>
         <p><b id="price">—</b> cUSDT per kWh saved · pool <b id="pool">—</b> cUSDT</p>
         <div class="rounds" role="group" aria-label="Start a new round"></div>
+        <p class="hint small">Demo only: trying two targets on the same readings narrows down the total.</p>
       </div>
       <div id="payout">
         <ul id="payouts" class="payouts"></ul>
@@ -72,6 +73,7 @@
   <section class="below">
     <div class="attacks">
       <h2 id="h-attacks">Try to break it</h2>
+      <p class="hint">These test the contract's permission rules. Secrecy itself needs real encryption: this local chain stores plaintext.</p>
       <ul>
         <li><button type="button" class="ghost" data-attack="replay">Send Unit A's sealed reading again</button><output id="out-replay"></output></li>
         <li><button type="button" class="ghost" data-attack="double-claim">Claim Unit A's payout twice</button><output id="out-double-claim"></output></li>

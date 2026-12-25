@@ -1,0 +1,13 @@
+{
+  "note": "SYNTHETIC. Fictional site, participants and readings. No real meter data.",
+  "targetKwh": 200,
+  "pricePerKwhTokenUnits": 500000,
+  "participants": [
+    { "label": "Unit A", "capKwh": 100, "baselineKwh": 100, "actualKwh": 60 },
+    { "label": "Unit B", "capKwh": 100, "baselineKwh": 200, "actualKwh": 140 },
+    { "label": "Unit C", "capKwh": 100, "baselineKwh": 80, "actualKwh": 95 },
+    { "label": "Unit D", "capKwh": 100, "baselineKwh": 300, "actualKwh": 150 },
+    { "label": "Unit E", "capKwh": 100, "baselineKwh": 90, "actualKwh": 60 },
+    { "label": "Unit F", "capKwh": 100, "baselineKwh": 50, "actualKwh": 30 }
+  ]
+}

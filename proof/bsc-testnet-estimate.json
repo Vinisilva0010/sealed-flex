@@ -1,0 +1,147 @@
+{
+  "description": "Cost of `npm run proof:testnet`. No transaction was sent to BSC testnet.",
+  "checkedAt": "2026-12-25T01:07:26.274Z",
+  "gasPriceWei": "100000000",
+  "totalGas": 19338967,
+  "expectedSpendTbnb": "0.0019338967",
+  "requiredBalanceTbnb": "0.002426350155",
+  "participantGas": 864027,
+  "participantStipendWei": "112323500000000",
+  "steps": [
+    {
+      "step": "deploy MockUSDT",
+      "gas": 541543,
+      "source": "fork of BSC testnet"
+    },
+    {
+      "step": "deploy cUSDTMock",
+      "gas": 2472720,
+      "source": "fork of BSC testnet"
+    },
+    {
+      "step": "deploy SealedRoundFactory",
+      "gas": 3669592,
+      "source": "fork of BSC testnet"
+    },
+    {
+      "step": "create round",
+      "gas": 2965676,
+      "source": "fork of BSC testnet"
+    },
+    {
+      "step": "mint pool (mock)",
+      "gas": 68649,
+      "source": "fork of BSC testnet"
+    },
+    {
+      "step": "approve pool",
+      "gas": 46353,
+      "source": "fork of BSC testnet"
+    },
+    {
+      "step": "fund round",
+      "gas": 397630,
+      "source": "fork of BSC testnet"
+    },
+    {
+      "step": "seal baseline Unit A",
+      "gas": 347020,
+      "source": "fork of BSC testnet"
+    },
+    {
+      "step": "seal baseline Unit B",
+      "gas": 346996,
+      "source": "fork of BSC testnet"
+    },
+    {
+      "step": "seal baseline Unit C",
+      "gas": 346996,
+      "source": "fork of BSC testnet"
+    },
+    {
+      "step": "seal baseline Unit D",
+      "gas": 346996,
+      "source": "fork of BSC testnet"
+    },
+    {
+      "step": "seal baseline Unit E",
+      "gas": 347020,
+      "source": "fork of BSC testnet"
+    },
+    {
+      "step": "seal baseline Unit F",
+      "gas": 347008,
+      "source": "fork of BSC testnet"
+    },
+    {
+      "step": "seal actual Unit A",
+      "gas": 517007,
+      "source": "fork of BSC testnet"
+    },
+    {
+      "step": "seal actual Unit B",
+      "gas": 476137,
+      "source": "fork of BSC testnet"
+    },
+    {
+      "step": "seal actual Unit C",
+      "gas": 476137,
+      "source": "fork of BSC testnet"
+    },
+    {
+      "step": "seal actual Unit D",
+      "gas": 476125,
+      "source": "fork of BSC testnet"
+    },
+    {
+      "step": "seal actual Unit E",
+      "gas": 476125,
+      "source": "fork of BSC testnet"
+    },
+    {
+      "step": "seal actual Unit F",
+      "gas": 476113,
+      "source": "fork of BSC testnet"
+    },
+    {
+      "step": "close round",
+      "gas": 169164,
+      "source": "fork of BSC testnet"
+    },
+    {
+      "step": "publish result (KMS proof)",
+      "gas": 250767,
+      "source": "local cleartext stack"
+    },
+    {
+      "step": "confidential payout Unit A",
+      "gas": 642653,
+      "source": "fork of BSC testnet"
+    },
+    {
+      "step": "confidential payout Unit B",
+      "gas": 601708,
+      "source": "fork of BSC testnet"
+    },
+    {
+      "step": "confidential payout Unit C",
+      "gas": 601708,
+      "source": "fork of BSC testnet"
+    },
+    {
+      "step": "confidential payout Unit D",
+      "gas": 601708,
+      "source": "fork of BSC testnet"
+    },
+    {
+      "step": "confidential payout Unit E",
+      "gas": 601708,
+      "source": "fork of BSC testnet"
+    },
+    {
+      "step": "confidential payout Unit F",
+      "gas": 601708,
+      "source": "fork of BSC testnet"
+    }
+  ]
+}

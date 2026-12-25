@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SealedFlex — sealed meter room</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <p class="sim">Simulation · local chain · nothing here is encrypted · synthetic units and readings — <a href="/proof">what is proven on testnet</a></p>
+  <header class="masthead">
+    <div>
+      <h1>SealedFlex</h1>
+      <p class="promise"><strong>Every reading stays sealed.</strong> Only one answer comes out: <em>did the site hit its peak target?</em></p>
+    </div>
+    <button type="button" class="ghost" id="tour-open">How it works</button>
+  </header>
+  <p id="status" class="status" role="status" aria-live="polite">Opening the meter room…</p>
+
+  <main class="room">
+    <section class="column" id="readings" aria-labelledby="h-readings">
+      <h2 id="h-readings"><span>1</span> Sealed readings</h2>
+      <p class="hint">Each meter seals two numbers: its usual load and its load during the peak. With real encryption, nobody can open them.</p>
+      <ul id="units" class="envelopes"></ul>
+    </section>
+
+    <section class="column chamber" id="chamber" aria-labelledby="h-chamber">
+      <h2 id="h-chamber"><span>2</span> Aggregate chamber</h2>
+      <p class="hint">Savings are added while sealed. The total is never published; after a met target the sponsor can work it out.</p>
+      <figure class="dial">
+        <svg viewBox="0 0 400 240" role="img" aria-labelledby="dial-title">
+          <title id="dial-title">Aggregate dial, total sealed</title>
+          <path id="dial-track" class="track" d="M 40 200 A 160 160 0 0 1 360 200"></path>
+          <path id="dial-band" class="band" d=""></path>
+          <line id="dial-target" class="target-tick" x1="0" y1="0" x2="0" y2="0"></line>
+          <text id="dial-target-label" class="target-label" text-anchor="middle"></text>
+          <text x="40" y="228" text-anchor="middle" class="scale">0</text>
+          <text id="dial-max" x="360" y="228" text-anchor="middle" class="scale"></text>
+          <g class="envelope-hub">
+            <rect x="130" y="128" width="140" height="84" rx="6"></rect>
+            <path d="M 130 132 L 200 180 L 270 132"></path>
+            <circle cx="200" cy="180" r="20"></circle>
+            <path class="lock" d="M 192 180 h 16 v 11 h -16 z M 195 180 v -4 a 5 5 0 0 1 10 0 v 4"></path>
+          </g>
+        </svg>
+        <figcaption>
+          <span class="count"><b id="count">0</b> of <b id="count-of">6</b> sealed savings inside</span>
+          <span id="verdict" class="verdict">Total: sealed</span>
+          <span id="where" class="where"></span>
+        </figcaption>
+      </figure>
+      <button type="button" id="next" class="primary" disabled>…</button>
+      <p id="next-note" class="hint"></p>
+    </section>
+
+    <section class="column" aria-labelledby="h-payout">
+      <h2 id="h-payout"><span>3</span> Target &amp; private payout</h2>
+      <div id="target" class="bill">
+        <p class="bill-label">Collective target</p>
+        <p class="bill-figure"><b id="target-kwh">—</b> kWh</p>
+        <p><b id="price">—</b> cUSDT per kWh saved · pool <b id="pool">—</b> cUSDT</p>
+        <div class="rounds" role="group" aria-label="Start a new round"></div>
+        <p class="hint small">Demo only: trying two targets on the same readings narrows down the total.</p>
+      </div>
+      <div id="payout">
+        <ul id="payouts" class="payouts"></ul>
+      </div>
+    </section>
+  </main>
+
+  <section class="below">
+    <div class="attacks">
+      <h2 id="h-attacks">Try to break it</h2>
+      <p class="hint">These test the contract's permission rules. Secrecy itself needs real encryption: this local chain stores plaintext.</p>
+      <ul>
+        <li><button type="button" class="ghost" data-attack="replay">Send Unit A's sealed reading again</button><output id="out-replay"></output></li>
+        <li><button type="button" class="ghost" data-attack="double-claim">Claim Unit A's payout twice</button><output id="out-double-claim"></output></li>
+        <li><button type="button" class="ghost" data-attack="peek">Let Unit B read Unit A's payout</button><output id="out-peek"></output></li>
+      </ul>
+    </div>
+    <div class="ledger">
+      <h2 id="h-ledger">What the chain records</h2>
+      <p class="hint">Who acted and when. Never a reading.</p>
+      <ol id="ledger" tabindex="0" aria-labelledby="h-ledger"></ol>
+    </div>
+  </section>
+
+  <div id="balloon" class="balloon" role="dialog" aria-modal="false" aria-labelledby="balloon-title" hidden>
+    <p class="balloon-step" id="balloon-step"></p>
+    <h3 id="balloon-title"></h3>
+    <p id="balloon-text"></p>
+    <div class="balloon-actions">
+      <button type="button" class="ghost" id="tour-close">Close</button>
+      <span>
+        <button type="button" class="ghost" id="tour-back">Back</button>
+        <button type="button" class="primary" id="tour-next">Next</button>
+      </span>
+    </div>
+  </div>
+</body>
+</html>

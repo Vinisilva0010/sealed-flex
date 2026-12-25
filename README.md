@@ -2,7 +2,13 @@
 
 Factories and condominiums sell peak-demand reduction without exposing individual consumption. Each participant's meter reading is encrypted, a Zama FHE contract on BNB Smart Chain testnet sums the reductions without decrypting them, only **whether the collective target was met** becomes public, and each participant is paid a confidential amount.
 
-**Status (2026-12-24): contracts done and tested; full testnet round and web interface not done yet.** See [PROGRESS.md](PROGRESS.md).
+**Status (2026-12-24): contracts and interface work on a local simulation. The full flow has not run on BSC testnet yet (short of test BNB for gas).** See [PROGRESS.md](PROGRESS.md).
+
+| Desktop | Mobile |
+|---|---|
+| <img src="docs/screenshots/desktop-3-result.png" alt="Sealed meter room after a met target: sealed readings, aggregate chamber, private payouts" width="640"> | <img src="docs/screenshots/mobile-1-guide.png" alt="Mobile first screen with the guided balloon open" width="220"> |
+
+More: [guide open](docs/screenshots/desktop-1-guide.png) · [one sealed reading](docs/screenshots/desktop-2-one-sealed.png) · [target missed](docs/screenshots/desktop-4-missed.png) · [proof page](docs/screenshots/desktop-5-proof.png)
 
 ## Run it
 
@@ -12,7 +18,7 @@ Ubuntu with git and Node.js 22+:
 ./scripts/dev.sh
 ```
 
-It installs pinned dependencies, starts a throwaway local chain and runs a full round with six fictional participants in the terminal. There is no web page or URL yet. The local round is a **cleartext simulation: nothing on it is encrypted**.
+It installs pinned dependencies, starts a throwaway local chain with six fictional units and prints the URL (http://127.0.0.1:4173). Use `PORT=` or `ANVIL_PORT=` if a port is busy. The demo is a **cleartext simulation: nothing on it is encrypted**.
 
 ## What stays sealed
 
@@ -33,6 +39,7 @@ Limits and threat model: [docs/design-validation.md](docs/design-validation.md).
 | Encryption by Zama's hosted relayer, input proof verified by the deployed chain 97 contract | **Real**, [proof/bsc-testnet-preflight.json](proof/bsc-testnet-preflight.json) (`eth_call`, no transaction) |
 | Encrypted aggregation, KMS decryption and confidential payout **on testnet** | **Not proven yet**: needs test BNB for gas |
 | The same flow on a local chain with Zama's cleartext stack | Simulation: proves logic and permissions, not secrecy |
+| The web interface | Real interface on the local simulation |
 | Participants, meters, readings, sponsor | Synthetic |
 | `MockUSDT` / `cUSDTMock` | Testnet mocks, no value (Zama publishes no cUSDT on chain 97) |
 
@@ -40,6 +47,8 @@ Limits and threat model: [docs/design-validation.md](docs/design-validation.md).
 
 ```bash
 bash scripts/check.sh   # secret scan, contract tests, local end-to-end round
+npm run ui-eval         # browser: full round, attacks, accessibility, screenshots (needs Chromium)
+npm run estimate        # testnet gas cost, measured on a fork; sends nothing
 npm run preflight       # real relayer + real testnet verifier, no gas
 npm run proof:testnet   # full round on BSC testnet (needs a funded disposable wallet)
 ```
@@ -50,6 +59,7 @@ The tests cover replay, double submission, double claim, forged result, stale me
 
 - `contracts/SealedRound.sol`: one round, immutable terms. `min(max(baseline - actual, 0), cap)` is computed encrypted; readings must be signed by the participant's meter key.
 - `contracts/SealedRoundFactory.sol`: pins the payout token. Meters encrypt only for rounds it created.
+- `app/`: local server and interface; readings never reach the browser.
 - `scripts/lib/round.mjs`: the simulated meter and the round steps, shared by local and testnet runs.
 
 ## Limits
@@ -61,4 +71,4 @@ The tests cover replay, double submission, double claim, forged result, stale me
 
 ## Next step
 
-Fund the disposable wallet, run `npm run proof:testnet`, then build the interface.
+Fund the disposable wallet (0.0019264 tBNB short on 2026-12-24), run `npm run proof:testnet`, publish the transactions on the proof page, then record the video. Demo and submission drafts: [docs/submission-package.md](docs/submission-package.md).

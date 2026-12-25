@@ -1,7 +1,7 @@
 // Drives the real interface in a browser: full round by clicking, checks, and the screenshots.
 //   npm run ui-eval        (needs a Chromium: set CHROMIUM_PATH, or `npx playwright-core install chromium`)
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
@@ -31,6 +31,16 @@ const check = (ok, what) => {
   if (!ok) failures.push(what);
 };
 let browser;
+const axe = readFileSync(`${root}node_modules/axe-core/axe.min.js`, "utf8");
+/** WCAG 2 A/AA audit of what is on screen. `evaluate` is not subject to the page's CSP. */
+async function audit(page, where) {
+  await page.evaluate(axe);
+  const violations = await page.evaluate(async () => {
+    const run = await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21aa"] });
+    return run.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(", ")}`);
+  });
+  check(violations.length === 0, `accessibility (${where}) ${violations.join(" | ")}`);
+}
 try {
   for (let i = 0; ; i++) {
     if (await fetch(`${base}/api/state`).then((r) => r.ok, () => false)) break;
@@ -66,6 +76,7 @@ try {
     await page.locator("#tour-open").click();
     await page.evaluate(() => window.scrollTo(0, 0));
     await shot("1-guide");
+    await audit(page, "guide open");
     for (let i = 0; i < 3; i++) await page.locator("#tour-next").click();
     check(await page.locator("#balloon-step").textContent() === "How it works · 4 of 4", "tour reaches its fourth balloon");
     await page.keyboard.press("Escape");
@@ -96,6 +107,7 @@ try {
     await attack("Let Unit B read Unit A's payout", "peek", ["NotEntitledError"]);
     await page.evaluate(() => window.scrollTo(0, 0));
     await shot("3-result", { fullPage: true });
+    await audit(page, "result");
     check((await overflow()) <= 0, "no horizontal overflow");
 
     await page.getByRole("button", { name: "New round: 300 kWh" }).click();
@@ -115,6 +127,7 @@ try {
     await page.locator(".proof-card").first().waitFor();
     check((await overflow()) <= 0, "proof page: no horizontal overflow");
     await shot("5-proof", { fullPage: true });
+    await audit(page, "proof page");
     check(problems.length === 0, `no console errors ${problems.join(" | ")}`);
     await page.close();
   }

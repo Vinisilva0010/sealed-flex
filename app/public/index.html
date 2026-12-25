@@ -70,7 +70,7 @@
   </main>
 
   <section class="below">
-    <div class="attacks" aria-labelledby="h-attacks">
+    <div class="attacks">
       <h2 id="h-attacks">Try to break it</h2>
       <ul>
         <li><button type="button" class="ghost" data-attack="replay">Send Unit A's sealed reading again</button><output id="out-replay"></output></li>
@@ -78,10 +78,10 @@
         <li><button type="button" class="ghost" data-attack="peek">Let Unit B read Unit A's payout</button><output id="out-peek"></output></li>
       </ul>
     </div>
-    <div class="ledger" aria-labelledby="h-ledger">
+    <div class="ledger">
       <h2 id="h-ledger">What the chain records</h2>
       <p class="hint">Who acted and when. Never a reading.</p>
-      <ol id="ledger"></ol>
+      <ol id="ledger" tabindex="0" aria-labelledby="h-ledger"></ol>
     </div>
   </section>
 

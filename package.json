@@ -28,6 +28,7 @@
     "@fhevm/forge": "0.14.1",
     "@foundry-rs/anvil": "1.7.1",
     "@foundry-rs/forge": "1.7.1",
+    "axe-core": "4.14.1",
     "encrypted-types": "0.0.4",
     "forge-std": "github:foundry-rs/forge-std#v1.11.0",
     "playwright-core": "1.66.1"

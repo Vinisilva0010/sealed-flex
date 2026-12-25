@@ -10,14 +10,26 @@
   - Done: full round on local anvil, cleartext stack (`npm run e2e`); not evidence of secrecy.
   - Pending: aggregate, KMS reveal and confidential payout on BSC testnet (`npm run proof:testnet`).
 - Phase 2: contracts and 25 tests done; security review and re-review done, fixes applied (last low findings after the re-review were not re-reviewed).
-- Phase 3 (interface) and later: not started; gated on Phase 1.
+- Phase 3 (interface): started on the local cleartext stack by owner instruction (2026-12-24).
+
+## Testnet cost (measured 2026-12-24, `npm run estimate`, proof/bsc-testnet-estimate.json)
+| | |
+|---|---|
+| Total gas, full proof (6 participants) | 19,338,967 |
+| Gas price | 0.1 gwei |
+| Expected spend | 0.0019338967 tBNB |
+| **Required balance** (15% margin, participant stipends) | **0.002426350155 tBNB** |
+| Wallet balance | 0.0005 tBNB |
+| **Missing** | **0.001926350155 tBNB** |
+
+All steps but `resolve` measured on an anvil fork of BSC testnet with real relayer input proofs; `resolve` (250,767 gas) comes from the local cleartext stack. No transaction was sent, per owner instruction: the run does not fit.
 
 ## Waiting on the owner
-Send test BNB (0.02 is enough) to the disposable wallet `0x98CB19eac63e4927ab0bBEB4dB3438e98166276D`, then run `npm run proof:testnet`.
-Official faucet: https://www.bnbchain.org/en/testnet-faucet (needs a small mainnet BNB balance; other faucets need a captcha).
+Send at least 0.00193 more test BNB (0.002 gives margin) to `0x98CB19eac63e4927ab0bBEB4dB3438e98166276D`, then `npm run proof:testnet`. The script refuses to start if the balance cannot cover the whole run.
+Meanwhile (owner instruction): Phase 3 and 4 and the demo material proceed on the local cleartext stack, labelled as simulation.
 
 ## Blocker record
-No official FHE/testnet blocker found. The only thing stopping Phase 1 is gas: balance 0 tBNB on 2026-12-24.
+No official FHE/testnet blocker found. Phase 1 stays open for gas only.
 
 ## Notes
 - Official rules ask for a **3-minute** video, a demo website and an X post; plan the submission package accordingly.

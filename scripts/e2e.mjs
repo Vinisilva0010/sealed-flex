@@ -15,7 +15,10 @@ const stateFile = `${root}.data/testnet-run.json`;
 mkdirSync(`${root}.data`, { recursive: true });
 const state = testnet && existsSync(stateFile) ? JSON.parse(readFileSync(stateFile, "utf8")) : {};
 const save = () => testnet && writeFileSync(stateFile, JSON.stringify(state, null, 2));
-const round = new Round(env, state, save);
+const stipend = testnet
+  ? BigInt(JSON.parse(readFileSync(`${root}proof/bsc-testnet-estimate.json`, "utf8")).participantStipendWei)
+  : undefined;
+const round = new Round(env, state, save, { stipend });
 const all = fixture.participants.map((_, i) => i);
 const log = (msg) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${msg}`);
 const check = (ok, what) => {
@@ -25,9 +28,15 @@ const check = (ok, what) => {
 
 if (testnet) {
   const balance = await env.publicClient.getBalance({ address: env.deployer.address });
-  if (!state.round && balance < parseEther("0.01")) {
+  // Never start a run that cannot finish: a partial proof wastes the gas it used.
+  const estimate = JSON.parse(readFileSync(`${root}proof/bsc-testnet-estimate.json`, "utf8"));
+  const required = parseEther(estimate.requiredBalanceTbnb);
+  const gasPrice = await env.publicClient.getGasPrice();
+  const needed = (required * gasPrice) / BigInt(estimate.gasPriceWei);
+  if (!state.round && balance < needed) {
     console.error(
-      `Need test BNB: wallet ${env.deployer.address} has ${formatEther(balance)} tBNB, needs 0.01.\n` +
+      `Need test BNB: wallet ${env.deployer.address} has ${formatEther(balance)} tBNB, needs ${formatEther(needed)} ` +
+        `(short ${formatEther(needed - balance)}). Nothing was sent.\n` +
         "Fund it from a BSC testnet faucet (https://www.bnbchain.org/en/testnet-faucet), then run:\n" +
         "  node scripts/e2e.mjs testnet",
     );

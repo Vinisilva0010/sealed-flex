@@ -18,11 +18,12 @@ const usdt = artifact("MockTokens.sol", "MockUSDT");
 export const roundArtifact = artifact("SealedRound.sol", "SealedRound");
 const factory = artifact("SealedRoundFactory.sol", "SealedRoundFactory");
 const erc20 = parseAbi(["function approve(address,uint256) returns (bool)", "function mint(address,uint256)"]);
-const GAS_PER_PARTICIPANT = parseEther("0.0006");
+const DEFAULT_STIPEND = parseEther("0.0006"); // local chains; testnet passes the measured value
 
 export class Round {
   /** @param state plain JSON object, saved by `save` after every step so runs can resume. */
-  constructor(env, state = {}, save = () => {}) {
+  constructor(env, state = {}, save = () => {}, { stipend = DEFAULT_STIPEND } = {}) {
+    this.stipend = stipend;
     this.env = env;
     this.state = state;
     this.save = save;
@@ -109,7 +110,7 @@ export class Round {
       await this.#send("approve pool", deployer, { address: state.usdt, abi: erc20, functionName: "approve", args: [state.round, pool] });
       await this.#send("fund round", deployer, { address: state.round, abi: roundArtifact.abi, functionName: "fund" });
     }
-    for (const p of this.participants) await env.fundGas(p.account.address, GAS_PER_PARTICIPANT);
+    for (const p of this.participants) await env.fundGas(p.account.address, this.stipend);
   }
 
   /** What the simulated meter does: encrypt for (round, participant) and sign the ciphertext handle. */

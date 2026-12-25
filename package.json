@@ -11,6 +11,7 @@
     "test": "scripts/foundry.sh forge test",
     "e2e": "bash scripts/with-anvil.sh node scripts/e2e.mjs local",
     "preflight": "node scripts/preflight.mjs",
+    "estimate": "scripts/foundry.sh forge build && npm run e2e && node scripts/estimate.mjs",
     "proof:testnet": "scripts/foundry.sh forge build && node scripts/e2e.mjs testnet"
   },
   "dependencies": {

@@ -11,11 +11,14 @@
     "test": "scripts/foundry.sh forge test",
     "e2e": "bash scripts/with-anvil.sh node scripts/e2e.mjs local",
     "preflight": "node scripts/preflight.mjs",
+    "ui-eval": "scripts/foundry.sh forge build && bash scripts/with-anvil.sh node scripts/ui-eval.mjs",
     "estimate": "scripts/foundry.sh forge build && npm run e2e && node scripts/estimate.mjs",
     "proof:testnet": "scripts/foundry.sh forge build && node scripts/e2e.mjs testnet"
   },
   "dependencies": {
     "@fhevm/solidity": "0.14.9",
+    "@fontsource/public-sans": "5.3.1",
+    "@fontsource/zilla-slab": "5.3.1",
     "@openzeppelin/confidential-contracts": "0.5.3",
     "@openzeppelin/contracts": "5.6.1",
     "@zama-fhe/sdk": "3.10.0",
@@ -26,6 +29,7 @@
     "@foundry-rs/anvil": "1.7.1",
     "@foundry-rs/forge": "1.7.1",
     "encrypted-types": "0.0.4",
-    "forge-std": "github:foundry-rs/forge-std#v1.11.0"
+    "forge-std": "github:foundry-rs/forge-std#v1.11.0",
+    "playwright-core": "1.66.1"
   }
 }

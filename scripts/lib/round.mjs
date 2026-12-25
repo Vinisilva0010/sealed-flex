@@ -22,8 +22,9 @@ const DEFAULT_STIPEND = parseEther("0.0006"); // local chains; testnet passes th
 
 export class Round {
   /** @param state plain JSON object, saved by `save` after every step so runs can resume. */
-  constructor(env, state = {}, save = () => {}, { stipend = DEFAULT_STIPEND } = {}) {
+  constructor(env, state = {}, save = () => {}, { stipend = DEFAULT_STIPEND, targetKwh = fixture.targetKwh } = {}) {
     this.stipend = stipend;
+    this.targetKwh = targetKwh;
     this.env = env;
     this.state = state;
     this.save = save;
@@ -79,7 +80,7 @@ export class Round {
       state.baselineDeadline = now + baselineSeconds;
       state.readingDeadline = now + readingSeconds;
       const terms = {
-        targetKwh: BigInt(fixture.targetKwh),
+        targetKwh: BigInt(this.targetKwh),
         pricePerKwh: BigInt(fixture.pricePerKwhTokenUnits),
         baselineStart: now - 86400,
         baselineDeadline: state.baselineDeadline,
@@ -127,7 +128,7 @@ export class Round {
       if (
         meterAddress !== p.meter.address ||
         capKwh !== BigInt(p.capKwh) ||
-        (await this.read("targetKwh")) !== BigInt(fixture.targetKwh) ||
+        (await this.read("targetKwh")) !== BigInt(this.targetKwh) ||
         (await this.read("pricePerKwh")) !== BigInt(fixture.pricePerKwhTokenUnits)
       ) {
         throw new Error("Meter refused: round terms differ from the enrolment.");
@@ -229,6 +230,10 @@ export class Round {
     const request = { address: this.state.round, abi: roundArtifact.abi, functionName: "pay", args: [p.account.address] };
     if (!(await this.read("paid", [p.account.address]))) await this.#send(`confidential payout ${p.label}`, this.env.deployer, request);
     return this.read("payoutOf", [p.account.address]);
+  }
+
+  async refund() {
+    await this.#send("return pool to sponsor", this.env.deployer, { address: this.state.round, abi: roundArtifact.abi, functionName: "refund" });
   }
 
   async doubleClaimAttempt(i = 0) {

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# One command, no configuration: installs pinned dependencies if missing and runs a full sealed round
-# with synthetic participants on a throwaway local chain.
+# One command, no configuration: installs pinned dependencies if missing, starts a throwaway local
+# chain with synthetic participants and serves the demo. SIMULATION: nothing on it is encrypted.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -13,18 +13,14 @@ if [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 22 ]; then
   exit 1
 fi
 
-if [ ! -d node_modules ]; then
-  echo "Installing pinned dependencies (first run only)..."
+# Reinstall only when the lockfile is newer than the installed tree.
+if [ ! -f node_modules/.package-lock.json ] || [ package-lock.json -nt node_modules/.package-lock.json ]; then
+  echo "Installing pinned dependencies..."
   npm ci --no-audit --no-fund || { echo "Install failed. Run: npm ci" >&2; exit 1; }
 fi
 
 echo "Compiling contracts..."
 scripts/foundry.sh forge build >/dev/null 2>&1 || { echo "Compile failed. Run: npm run build" >&2; exit 1; }
 
-echo "Running a sealed round on a local chain (CLEARTEXT SIMULATION, nothing is encrypted)..."
-ANVIL_PORT="${ANVIL_PORT:-8545}" scripts/with-anvil.sh node scripts/e2e.mjs local || {
-  echo "Demo failed. If port ${ANVIL_PORT:-8545} is busy, run: ANVIL_PORT=8600 ./scripts/dev.sh" >&2
-  exit 1
-}
-echo
-echo "The web interface is not built yet (see PROGRESS.md). Real testnet evidence: proof/"
+echo "Starting the local chain (CLEARTEXT SIMULATION)..."
+ANVIL_PORT="${ANVIL_PORT:-8545}" exec scripts/with-anvil.sh node app/server.mjs

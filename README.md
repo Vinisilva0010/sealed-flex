@@ -2,7 +2,7 @@
 
 Factories and condominiums sell peak-demand reduction without exposing individual consumption. Each participant's meter reading is encrypted, a Zama FHE contract on BNB Smart Chain testnet sums the reductions without decrypting them, only **whether the collective target was met** becomes public, and each participant is paid a confidential amount.
 
-**Status (2026-12-25): contracts and interface work on a local simulation. The disposable testnet wallet is funded (0.1005 tBNB), but the full flow has not run on BSC testnet yet; it is waiting for the owner to run the proof locally.** See [PROGRESS.md](PROGRESS.md).
+**Status (2026-12-25): Phase 1 is closed. The full sealed round ran on BSC testnet (chain 97): 27 transactions, encrypted aggregate, KMS reveal of one public boolean (`targetMet: true` for a 200 kWh target), and six confidential payouts.** Evidence: [proof/bsc-testnet.json](proof/bsc-testnet.json) · [round contract](https://testnet.bscscan.com/address/0x1B2B1a426d5796B5a9aad5192b16B1047d6989D7) · [create round](https://testnet.bscscan.com/tx/0x5301286a611ef820f9926a6b47722de75315e3fbc443c58a7134448648b149d0) · [publish result with KMS proof](https://testnet.bscscan.com/tx/0x4ae0a8002fc66c524daa52c4964f93b0c7c8f71235fd54d5a657968b95ec032b) · [first confidential payout](https://testnet.bscscan.com/tx/0x5c4074a6b32de239701a03f4d5c49d8d424f4e460ce3b70a4574e8ed9ede4c71). The web interface still runs on a local cleartext simulation, and participants, meters, readings and money are synthetic. See [PROGRESS.md](PROGRESS.md).
 
 | Desktop | Mobile |
 |---|---|
@@ -37,7 +37,7 @@ Limits and threat model: [docs/design-validation.md](docs/design-validation.md).
 | | State |
 |---|---|
 | Encryption by Zama's hosted relayer, input proof verified by the deployed chain 97 contract | **Real**, [proof/bsc-testnet-preflight.json](proof/bsc-testnet-preflight.json) (`eth_call`, no transaction) |
-| Encrypted aggregation, KMS decryption and confidential payout **on testnet** | **Not proven yet**: wallet funded, owner proof run pending |
+| Encrypted aggregation, KMS decryption and confidential payout **on testnet** | **Real**, [proof/bsc-testnet.json](proof/bsc-testnet.json): 27 transactions on chain 97, checked 2026-12-25T16:09:27.739Z; replay rejected (`AlreadySubmitted` / `BadMeterSignature`), double claim rejected (`AlreadyPaid`), outsider decryption refused (`NotEntitledError`) |
 | The same flow on a local chain with Zama's cleartext stack | Simulation: proves logic and permissions, not secrecy |
 | The web interface | Real interface on the local simulation |
 | Participants, meters, readings, sponsor | Synthetic |
@@ -66,15 +66,9 @@ The tests cover replay, double submission, double claim, forged result, stale me
 
 - FHE hides a reading; it does not make it true. A dishonest meter, or a sponsor who enrols participants they control, is not stopped by cryptography.
 - A participant who unwraps their exact payout into the public token reveals it.
-- Gas and FHE compute limits have not been measured on testnet, nor with the 32-participant maximum.
+- The 6-participant testnet proof used 19,331,510 gas across 27 transactions. Gas and FHE compute limits have not been measured with the 32-participant maximum.
 - Testnet only. Not audited.
 
-## Next step
+## Submission status
 
-The disposable wallet holds 0.1005 tBNB against a measured required balance of 0.002426350155 tBNB. On the owner's Ubuntu machine, run this one command:
-
-```bash
-cd ~/sealed-flex && git fetch origin && git checkout feat/sealed-flex-mvp && git pull --ff-only && { [ -d node_modules ] || npm ci --no-audit --no-fund; } && npm run proof:testnet
-```
-
-It waits through the 7-minute baseline window and writes `proof/bsc-testnet.json` on success. Then publish the transactions on the proof page and record the video. Demo and submission drafts: [docs/submission-package.md](docs/submission-package.md).
+Phase 1 (BSC testnet FHE proof) is done; see [proof/bsc-testnet.json](proof/bsc-testnet.json). Still pending before the 2027-01-15 20:59 America/Sao_Paulo deadline: a hosted demo website, the 3-minute video, the X post and the submission itself, which needs owner approval. The local interface remains a cleartext simulation with synthetic participants, meters, readings and mock money. Drafts and checklist: [docs/submission-package.md](docs/submission-package.md).

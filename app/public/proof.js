@@ -14,7 +14,7 @@ try {
   const cards = [];
   if (preflight) {
     cards.push(card("Real · BSC testnet", "met", "Encryption and input check on chain 97",
-      el("p", { textContent: "Zama's hosted relayer encrypted a synthetic value. Zama's deployed FHEVMExecutor accepted the proof for its bound address and user, and refused it for one other user and one other address. Read-only calls: no transaction was sent, and no SealedFlex contract is deployed on testnet yet." }),
+      el("p", { textContent: "Zama's hosted relayer encrypted a synthetic value. Zama's deployed FHEVMExecutor accepted the proof for its bound address and user, and refused it for one other user and one other address. Read-only calls: no transaction was sent in this preflight. The full SealedFlex round below ran later on the same chain." }),
       facts([
         ["Checked at", preflight.checkedAt], ["Block", preflight.blockNumber], ["Zama verifier", address(preflight.executor)],
         ["Ciphertext handle", preflight.handle], ["Bound address and user", preflight.boundContractAndUser],
@@ -24,11 +24,21 @@ try {
   if (testnet) {
     cards.push(card("Real · BSC testnet", "met", "Full sealed round",
       el("p", { textContent: testnet.description }),
-      facts([["Round", address(testnet.contracts.round)], ["Target met", String(testnet.publicResult.targetMet)]]),
+      facts([
+        ["Checked at", testnet.checkedAt], ["Chain", String(testnet.chainId)],
+        ["Round", address(testnet.contracts.round)], ["Factory", address(testnet.contracts.factory)],
+        ["Confidential token (mock)", address(testnet.contracts.confidentialToken)],
+        ["Target", `${testnet.publicResult.targetKwh} kWh`], ["Target met (KMS boolean)", String(testnet.publicResult.targetMet)],
+        ["Transactions", String(testnet.transactions.length)],
+        ["Replay, same participant", testnet.attacks.replay.sameParticipantAgain],
+        ["Replay, another participant", testnet.attacks.replay.byAnotherParticipant],
+        ["Double claim", testnet.attacks.doubleClaim], ["Outsider decryption", testnet.attacks.outsiderDecrypt],
+        ["Limits", "Participants, meters, readings and money are synthetic; MockUSDT/cUSDTMock have no value."],
+      ]),
       el("ol", {}, ...testnet.transactions.map((t) => el("li", {}, `${t.step} — `, link(`https://testnet.bscscan.com/tx/${t.hash}`, t.hash))))));
   } else {
     cards.push(card("Not yet proven", "missed", "Encrypted total, public answer and private payout on testnet",
-      el("p", { textContent: "The disposable wallet is funded, but the owner has not run the full proof yet. These steps have not run on BSC testnet; so far they run only in the local simulation." }),
+      el("p", { textContent: "These steps have not run on BSC testnet in this environment; so far they run only in the local simulation." }),
       estimate ? facts([
         ["Total gas (measured on a fork, decryption step estimated)", estimate.totalGas.toLocaleString("en-US")],
         ["Balance required", `${estimate.requiredBalanceTbnb} tBNB`], ["Measured at", estimate.checkedAt],

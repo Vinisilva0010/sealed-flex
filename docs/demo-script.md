@@ -20,4 +20,4 @@ Add to the 90-second cut:
 3. **Under the hood (35 s):** `contracts/SealedRound.sol`: encrypted `min(max(baseline - actual, 0), cap)`, one boolean made public, KMS signatures checked on chain; factory pins the token.
 4. **Limits (20 s):** a dishonest meter is not stopped by cryptography; the sponsor learns the total paid; not audited.
 
-Do not record the final video until the testnet run exists, or say in it that the full flow has not run on testnet.
+The testnet run exists (2026-12-25, proof/bsc-testnet.json): in the final video, show the /proof page and BscScan links for the round contract and the KMS publish transaction, and say plainly that the interactive screen run is a local cleartext simulation with synthetic participants, readings and mock money.

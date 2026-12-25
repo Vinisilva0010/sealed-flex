@@ -1,11 +1,11 @@
 # Progress
 
-- Branch: feat/sealed-flex-mvp. Draft PR: https://github.com/Vinisilva0010/sealed-flex/pull/1
+- Branch: feat/sealed-flex-mvp. PR #1 is ready for review and unmerged: https://github.com/Vinisilva0010/sealed-flex/pull/1
 - Deadline: 2027-01-15 20:59 America/Sao_Paulo.
 
 ## Phases
 - Phase 0: closed 2026-12-24 (docs/design-validation.md).
-- Phase 1: **open**, waiting for test BNB.
+- Phase 1: **open**, funded and waiting for the owner to run the proof locally (the disposable wallet key stays on the owner's computer).
   - Done: real relayer encryption + on-chain input verification on chain 97 (proof/bsc-testnet-preflight.json).
   - Done: full round on local anvil, cleartext stack (`npm run e2e`); not evidence of secrecy.
   - Pending: aggregate, KMS reveal and confidential payout on BSC testnet (`npm run proof:testnet`).
@@ -21,17 +21,22 @@
 | Gas price | 0.1 gwei |
 | Expected spend | 0.0019338967 tBNB |
 | **Required balance** (15% margin, participant stipends) | **0.002426350155 tBNB** |
-| Wallet balance | 0.0005 tBNB |
-| **Missing** | **0.001926350155 tBNB** |
+| Wallet balance (2026-12-25) | 0.1005 tBNB |
+| **Missing** | **0 tBNB** |
 
-All steps but `resolve` measured on an anvil fork of BSC testnet with real relayer input proofs; `resolve` (250,767 gas) comes from the local cleartext stack. No transaction was sent, per owner instruction: the run does not fit.
+All steps but `resolve` measured on an anvil fork of BSC testnet with real relayer input proofs; `resolve` (250,767 gas) comes from the local cleartext stack. The wallet was funded after that measurement; the full testnet proof still has not run.
 
 ## Waiting on the owner
-Send at least 0.00193 more test BNB (0.002 gives margin) to `0x98CB19eac63e4927ab0bBEB4dB3438e98166276D`, then `npm run proof:testnet`. The script refuses to start if the balance cannot cover the whole run.
-Meanwhile (owner instruction): Phase 3 and 4 and the demo material proceed on the local cleartext stack, labelled as simulation.
+The disposable wallet `0x98CB19eac63e4927ab0bBEB4dB3438e98166276D` holds 0.1005 tBNB (2026-12-25), far above the 0.002426350155 tBNB required balance. Run this one command in Ubuntu:
+
+```bash
+cd ~/sealed-flex && git fetch origin && git checkout feat/sealed-flex-mvp && git pull --ff-only && { [ -d node_modules ] || npm ci --no-audit --no-fund; } && npm run proof:testnet
+```
+
+It uses the disposable key already on the owner's computer (`~/.config/sealed-flex/deployer.key` by default), waits through the 7-minute baseline window, and writes `proof/bsc-testnet.json` on success. The script refuses to start if the balance cannot cover the whole run. Phase 1 is not done until that file and its transactions exist.
 
 ## Blocker record
-No official FHE/testnet blocker found. Phase 1 stays open for gas only.
+No official FHE/testnet blocker found. The gas blocker is resolved; Phase 1 stays open only until the owner runs the funded proof locally.
 
 ## Notes
 - Official rules ask for a **3-minute** video, a demo website and an X post; plan the submission package accordingly.

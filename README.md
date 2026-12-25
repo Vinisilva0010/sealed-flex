@@ -2,7 +2,7 @@
 
 Factories and condominiums sell peak-demand reduction without exposing individual consumption. Each participant's meter reading is encrypted, a Zama FHE contract on BNB Smart Chain testnet sums the reductions without decrypting them, only **whether the collective target was met** becomes public, and each participant is paid a confidential amount.
 
-**Status (2026-12-24): contracts and interface work on a local simulation. The full flow has not run on BSC testnet yet (short of test BNB for gas).** See [PROGRESS.md](PROGRESS.md).
+**Status (2026-12-25): contracts and interface work on a local simulation. The disposable testnet wallet is funded (0.1005 tBNB), but the full flow has not run on BSC testnet yet; it is waiting for the owner to run the proof locally.** See [PROGRESS.md](PROGRESS.md).
 
 | Desktop | Mobile |
 |---|---|
@@ -37,7 +37,7 @@ Limits and threat model: [docs/design-validation.md](docs/design-validation.md).
 | | State |
 |---|---|
 | Encryption by Zama's hosted relayer, input proof verified by the deployed chain 97 contract | **Real**, [proof/bsc-testnet-preflight.json](proof/bsc-testnet-preflight.json) (`eth_call`, no transaction) |
-| Encrypted aggregation, KMS decryption and confidential payout **on testnet** | **Not proven yet**: needs test BNB for gas |
+| Encrypted aggregation, KMS decryption and confidential payout **on testnet** | **Not proven yet**: wallet funded, owner proof run pending |
 | The same flow on a local chain with Zama's cleartext stack | Simulation: proves logic and permissions, not secrecy |
 | The web interface | Real interface on the local simulation |
 | Participants, meters, readings, sponsor | Synthetic |
@@ -71,4 +71,10 @@ The tests cover replay, double submission, double claim, forged result, stale me
 
 ## Next step
 
-Fund the disposable wallet (0.0019264 tBNB short on 2026-12-24), run `npm run proof:testnet`, publish the transactions on the proof page, then record the video. Demo and submission drafts: [docs/submission-package.md](docs/submission-package.md).
+The disposable wallet holds 0.1005 tBNB against a measured required balance of 0.002426350155 tBNB. On the owner's Ubuntu machine, run this one command:
+
+```bash
+cd ~/sealed-flex && git fetch origin && git checkout feat/sealed-flex-mvp && git pull --ff-only && { [ -d node_modules ] || npm ci --no-audit --no-fund; } && npm run proof:testnet
+```
+
+It waits through the 7-minute baseline window and writes `proof/bsc-testnet.json` on success. Then publish the transactions on the proof page and record the video. Demo and submission drafts: [docs/submission-package.md](docs/submission-package.md).

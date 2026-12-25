@@ -28,7 +28,7 @@ try {
       el("ol", {}, ...testnet.transactions.map((t) => el("li", {}, `${t.step} — `, link(`https://testnet.bscscan.com/tx/${t.hash}`, t.hash))))));
   } else {
     cards.push(card("Not yet proven", "missed", "Encrypted total, public answer and private payout on testnet",
-      el("p", { textContent: "These steps need gas. They have not run on BSC testnet; so far they run only in the local simulation." }),
+      el("p", { textContent: "The disposable wallet is funded, but the owner has not run the full proof yet. These steps have not run on BSC testnet; so far they run only in the local simulation." }),
       estimate ? facts([
         ["Total gas (measured on a fork, decryption step estimated)", estimate.totalGas.toLocaleString("en-US")],
         ["Balance required", `${estimate.requiredBalanceTbnb} tBNB`], ["Measured at", estimate.checkedAt],

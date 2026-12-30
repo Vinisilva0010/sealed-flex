@@ -1,0 +1,207 @@
+{
+  "description": "Real FHE on BSC testnet. Participants, meters, readings and money are synthetic.",
+  "checkedAt": "2026-12-25T16:09:27.739Z",
+  "chainId": 97,
+  "contracts": {
+    "round": "0x1B2B1a426d5796B5a9aad5192b16B1047d6989D7",
+    "factory": "0xe823341b332f22c8e1e63a634e12ccd8677b17ee",
+    "confidentialToken": "0x6a5ce0e386390eef34a8b67514fbe70b806f0dfa",
+    "mockUnderlying": "0xa8188b068ab80aeda2fc7f028cebbc4b96a12dd9"
+  },
+  "publicResult": {
+    "targetKwh": 200,
+    "targetMet": true,
+    "kms": {
+      "handle": "0x412c2f68f0a965a943581107ae580ef2ffcacd1c3aff00000000000000610000",
+      "met": true,
+      "abiEncodedClearValues": "0x0000000000000000000000000000000000000000000000000000000000000001",
+      "decryptionProof": "0x0711e0a8b04cd39acf40254f5567fde1ae58f6344347028a4811ec5001d449bd13771e52ed2fed986363ace6c1b92eb19d8ff06b5797913f97039c146fbbc1072f1c7cd22fb48289421d16d8dd2c1fb5b3e3fd3d8c4cca0efd7286627a2d517cb4777133c4945ac07c1116ed1fa7fef14f1e36399fca2f9b74283c80e5370e4756cd1b930fdb799d72b135fd8b87164973f4043c92399162a2413cd3f9e4c67b7915b42bf0665a4b265bf37f264ed636d7e52376345a5359c463ac79907f19711842b61c44cacfbd69b3f8e65f3615b9aa86f056636bd87f7d548afc6d808be9828922986ae3e7d697c1d550b8befc3d6ae3d72b2e316b8595fd345c233f882bb29d5c081b019d6bfbe8f590c82b541a80a404b3c343cdf35cd40d69b38c26a9e46e24992c51294f87f261144c8491abcddc37acdcc4d01cbcde0e7a877cae5cc02811d7ae1be861bd0f20107fde3df7446087c8d2a82bce2d5042ca594784790f0c1996b904268e861f31390f29ac5165f8ec2fec61a50d9ed65a6dc9852511832cd0d937e11b5e7dd3ffd2b24ee804f9e52a88ab30945efd9ef32d8c51b91e70df4350ba4fbd3d78da941ca73801e5e7f79acfe3486317d7a3920d2d5cb87b20108d7e191b021b010700000000000000000000000000000000000000000000000000000000000001"
+    }
+  },
+  "attacks": {
+    "replay": {
+      "sameParticipantAgain": "AlreadySubmitted",
+      "byAnotherParticipant": "BadMeterSignature"
+    },
+    "doubleClaim": "AlreadyPaid",
+    "outsiderDecrypt": "NotEntitledError"
+  },
+  "sealedHandles": {
+    "3:baseline": "0x7ae5b2dca79e0393ded24556d9ab657c3d427b87820000000000000000610500",
+    "5:baseline": "0x169340b74683bc7b9ce2d5fb84d84961202a94dc020000000000000000610500",
+    "1:baseline": "0xf6ba67e940705295ec687470e92132a5147d6afe7d0000000000000000610500",
+    "0:baseline": "0xc64c47760db3f7fc41de32b33e3f384d082a1f76d40000000000000000610500",
+    "2:baseline": "0xc1d276b040f97d2ca368c525c049ef7b4af262f4390000000000000000610500",
+    "4:baseline": "0xed0d7d43afd4d8246a0d294e0283cf5fb260ed756a0000000000000000610500",
+    "0:actual": "0xa17c548eac8ff0b1324ee1e611385db7ae176e0d9a0000000000000000610500",
+    "1:actual": "0x0cbb038fcabc73ec8f7aba47c9bd8a1be5bcdc0eb80000000000000000610500",
+    "4:actual": "0xa8d2144f427dbcaf79482b9c204eeb8e1b7995ca720000000000000000610500",
+    "5:actual": "0x91ee5331a97a214617d65216834f9ec07501871a0c0000000000000000610500",
+    "3:actual": "0xe1f9bdd99ad67727bbfed7833147cdd29e72f0a1df0000000000000000610500",
+    "2:actual": "0x03e505bdee3d273f0552db36c3116753503dbb88a00000000000000000610500"
+  },
+  "transactions": [
+    {
+      "step": "deploy MockUSDT",
+      "hash": "0xe32d998e07e768c4ddd9e0c199fc239c3b98ab06bc466d6178819aa87c0927b1",
+      "block": 150563463,
+      "gasUsed": 541543
+    },
+    {
+      "step": "deploy cUSDTMock",
+      "hash": "0x94931d7573718d7f85ad1285dccfe53e5077b123f0ae64a514c8506d5c428a3f",
+      "block": 150563470,
+      "gasUsed": 2472720
+    },
+    {
+      "step": "deploy SealedRoundFactory",
+      "hash": "0xe69537382f2d417eb7488852340c07fcc5a9f83b47ef6d132e6f2ac1fdc8078f",
+      "block": 150563478,
+      "gasUsed": 3669592
+    },
+    {
+      "step": "create round",
+      "hash": "0x5301286a611ef820f9926a6b47722de75315e3fbc443c58a7134448648b149d0",
+      "block": 150563486,
+      "gasUsed": 2965676
+    },
+    {
+      "step": "mint pool (mock)",
+      "hash": "0x477ccf5349f1b7bae00c0600f7438ec245eaff9c8ef96b4262b79a316d7cd13b",
+      "block": 150563494,
+      "gasUsed": 68649
+    },
+    {
+      "step": "approve pool",
+      "hash": "0x98650b00e870544222fa18da83108ee25157a39ff11539c6fdc4671db6018517",
+      "block": 150563502,
+      "gasUsed": 46353
+    },
+    {
+      "step": "fund round",
+      "hash": "0x77c637acb852055b8e7f71b930cab44d2b6ca6020b3b7e1bfa04700904d2e073",
+      "block": 150563509,
+      "gasUsed": 397630
+    },
+    {
+      "step": "seal baseline Unit A",
+      "hash": "0xe26acdfd6f7c9d3d92baf8bae40bd1061e6421525ce72412b4e6a7f4ea6793dc",
+      "block": 150563611,
+      "gasUsed": 347020
+    },
+    {
+      "step": "seal baseline Unit D",
+      "hash": "0x90ccabe1c0db97d3666318f0da26f7bc2a0384b70c002db392fa3f32fb484bb5",
+      "block": 150563611,
+      "gasUsed": 347004
+    },
+    {
+      "step": "seal baseline Unit E",
+      "hash": "0x0170be47145c7789a6da9633f50460f17b7964b7b022285a5f6589f039cd6b34",
+      "block": 150563615,
+      "gasUsed": 347008
+    },
+    {
+      "step": "seal baseline Unit F",
+      "hash": "0xbad4b7089a40cff9c2b737ad828be80bdfa1cb16bfc27cf9d570a9366511bdf7",
+      "block": 150563612,
+      "gasUsed": 347020
+    },
+    {
+      "step": "seal baseline Unit C",
+      "hash": "0x7045fc9f89344dcc182ffe2147d34ceca3aae6e55a408cde29164c86f538a4d6",
+      "block": 150563613,
+      "gasUsed": 346996
+    },
+    {
+      "step": "seal baseline Unit B",
+      "hash": "0x5860769099620a1903ae850e65203ee449193797bf87b0af0265d38ea43ab35b",
+      "block": 150563612,
+      "gasUsed": 347016
+    },
+    {
+      "step": "seal actual Unit B",
+      "hash": "0x0bf97d2b8205136f199453af8d28ba0027ada6309de0c3c6e6f9ce613432c8c5",
+      "block": 150564471,
+      "gasUsed": 476121
+    },
+    {
+      "step": "seal actual Unit A",
+      "hash": "0x3ccaa030665a36c3005003923d83e85a60209d156e5510a990054bed8784b148",
+      "block": 150564471,
+      "gasUsed": 517079
+    },
+    {
+      "step": "seal actual Unit E",
+      "hash": "0xaf25c89f1a1abe5a07237fc729425557e9654c4ee3ac24cbc397f424bdd8256b",
+      "block": 150564473,
+      "gasUsed": 476137
+    },
+    {
+      "step": "seal actual Unit F",
+      "hash": "0xf8105bbbff449b22206e34b31ec13890200b7ef143da26be14b1055f50b4c2e7",
+      "block": 150564475,
+      "gasUsed": 476113
+    },
+    {
+      "step": "seal actual Unit D",
+      "hash": "0x10c694478deddb1641e724f36960a30d084ac34c33622dd25bdc94621257f62b",
+      "block": 150564475,
+      "gasUsed": 476121
+    },
+    {
+      "step": "seal actual Unit C",
+      "hash": "0xd15d65480e6b68dc21e6d4bae6cc45c90484417fa617cdcac35d2c9f6fe941ff",
+      "block": 150564477,
+      "gasUsed": 476137
+    },
+    {
+      "step": "close round",
+      "hash": "0xc1995ec783a78acb127c9390cea1a1f12a6224816b833b7652aa524b6e730e81",
+      "block": 150564485,
+      "gasUsed": 169164
+    },
+    {
+      "step": "publish result (KMS proof)",
+      "hash": "0x4ae0a8002fc66c524daa52c4964f93b0c7c8f71235fd54d5a657968b95ec032b",
+      "block": 150564516,
+      "gasUsed": 369230
+    },
+    {
+      "step": "confidential payout Unit A",
+      "hash": "0x5c4074a6b32de239701a03f4d5c49d8d424f4e460ce3b70a4574e8ed9ede4c71",
+      "block": 150564528,
+      "gasUsed": 642653
+    },
+    {
+      "step": "confidential payout Unit B",
+      "hash": "0xb75ad527da86943ce657ae7305cd8176f7449f69de3aecc3275d373b4dc94a11",
+      "block": 150564532,
+      "gasUsed": 601708
+    },
+    {
+      "step": "confidential payout Unit C",
+      "hash": "0x3096ce963deabae00cead72c0eaebc451d2db38ad866ba0fa8039306982ee657",
+      "block": 150564541,
+      "gasUsed": 601708
+    },
+    {
+      "step": "confidential payout Unit D",
+      "hash": "0x47b948d85a8636c7dac986f77741c5dd8cc00f12d703cf6318d2418c01ccc659",
+      "block": 150564549,
+      "gasUsed": 601708
+    },
+    {
+      "step": "confidential payout Unit E",
+      "hash": "0xd21dff90d32f61a49253da694e42768751c3bad236ce7e89682ba5ec8ed982d1",
+      "block": 150564557,
+      "gasUsed": 601708
+    },
+    {
+      "step": "confidential payout Unit F",
+      "hash": "0x662c9b97208b18eca38b45cc92f7639f01be0d4e4b845fb73fa7948694658f11",
+      "block": 150564565,
+      "gasUsed": 601696
+    }
+  ]
+}
